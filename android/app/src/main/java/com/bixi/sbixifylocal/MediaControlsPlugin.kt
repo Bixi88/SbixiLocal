@@ -11,6 +11,8 @@ import android.media.AudioManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -36,6 +38,32 @@ class MediaControlsPlugin : Plugin() {
     companion object {
         const val CHANNEL_ID = "sbixilocal_playback"
         var instance: MediaControlsPlugin? = null
+        // Dopo quanto tempo senza riproduzione la notifica viene tolta.
+        private const val IDLE_TIMEOUT_MS = 60_000L
+    }
+
+    private val idleHandler = Handler(Looper.getMainLooper())
+    private var idleScheduled = false
+    private var idleDismissed = false
+    // Toglie notifica e servizio, ma lascia viva la MediaSession per il tasto play delle cuffie.
+    private val idleRunnable = Runnable {
+        idleScheduled = false
+        if (!currentIsPlaying) {
+            idleDismissed = true
+            removeNotification()
+        }
+    }
+
+    private fun cancelIdleTimeout() {
+        idleHandler.removeCallbacks(idleRunnable)
+        idleScheduled = false
+        idleDismissed = false
+    }
+
+    private fun removeNotification() {
+        PlaybackService.instance?.stopPlaybackService()
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.cancel(PlaybackService.NOTIF_ID)
     }
 
     private var mediaSession: MediaSessionCompat? = null
@@ -118,6 +146,7 @@ class MediaControlsPlugin : Plugin() {
     // Spegne tutto: sessione media, servizio in primo piano e notifica. Chiamato quando
     // l'app viene chiusa (swipe dai recenti, distruzione dell'Activity).
     fun shutdown() {
+        cancelIdleTimeout()
         hasActiveTrack = false
         currentIsPlaying = false
         try {
@@ -159,7 +188,16 @@ class MediaControlsPlugin : Plugin() {
 
         updateSessionMetadata()
         updateSessionPlaybackState()
-        pushNotification()
+
+        // Il conto parte quando si smette di suonare (o all'apertura) e non riparte
+        // a ogni aggiornamento di copertina o posizione.
+        if (currentIsPlaying) {
+            cancelIdleTimeout()
+        } else if (!idleScheduled && !idleDismissed) {
+            idleScheduled = true
+            idleHandler.postDelayed(idleRunnable, IDLE_TIMEOUT_MS)
+        }
+        if (!idleDismissed) pushNotification()
         call.resolve()
     }
 
@@ -167,6 +205,7 @@ class MediaControlsPlugin : Plugin() {
     // toglie la notifica e ferma il servizio in primo piano.
     @PluginMethod
     fun clearNowPlaying(call: PluginCall) {
+        cancelIdleTimeout()
         hasActiveTrack = false
         currentIsPlaying = false
         PlaybackService.instance?.stopPlaybackService()
@@ -209,7 +248,8 @@ class MediaControlsPlugin : Plugin() {
         val running = PlaybackService.instance
         if (running == null) {
             val intent = Intent(context, PlaybackService::class.java)
-            ContextCompat.startForegroundService(context, intent)
+            // Android può rifiutare l'avvio dal background: la musica non deve risentirne.
+            try { ContextCompat.startForegroundService(context, intent) } catch (e: Exception) { }
         } else {
             running.updateNotification(buildCurrentNotification()!!)
         }
