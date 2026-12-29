@@ -109,13 +109,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-menu-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="SBIXIFY">
+    <meta name="apple-mobile-web-app-title" content="SBIXILOCAL">
 
-    <!-- SbixiLocal è offline: niente più Google Fonts/Fontshare/CDN. Tailwind, Font
-         Awesome e Inter sono vendorizzati localmente in vendor/. General Sans
-         (Fontshare) non ha un pacchetto offline equivalente pronto: la tipografia
-         Immersive ripiega sullo stack di sistema (vedi font-family più sotto) finché
-         non forniamo eventuali file .woff2 della licenza già acquisita. -->
+    <!-- SbixiLocal è offline: General Sans e Inter sono copiati da Sbixify APK e
+         vendorizzati localmente in vendor/, stessa tipografia senza CDN. -->
     <!-- Font Inter precaricati: con la splash nativa ancora visibile sono già pronti al
          primo frame, quindi niente "salto" da font di sistema a Inter. -->
     <link rel="preload" href="vendor/inter/files/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -123,6 +120,12 @@
     <link rel="preload" href="vendor/inter/files/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="vendor/inter/files/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="vendor/inter/inter.css">
+    <style>
+        @font-face { font-family:'General Sans'; src:url('vendor/general-sans/general-sans-400.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+        @font-face { font-family:'General Sans'; src:url('vendor/general-sans/general-sans-500.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
+        @font-face { font-family:'General Sans'; src:url('vendor/general-sans/general-sans-600.woff2') format('woff2'); font-weight:600; font-style:normal; font-display:swap; }
+        @font-face { font-family:'General Sans'; src:url('vendor/general-sans/general-sans-700.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap; }
+    </style>
     <!-- Tailwind PRECOMPILATO in fase di build (npm run build:css, vedi workflow): CSS statico,
          applicato al primo paint, senza compilatore JS da 280 KB né MutationObserver che
          ricalcola gli stili a ogni modifica del DOM. Se il file manca (es. build locale senza
@@ -165,7 +168,7 @@
         }
 
         body { font-family: 'Inter', sans-serif; }
-        .display { font-family: 'Inter', sans-serif; }
+        .display { font-family: 'General Sans', 'Inter', sans-serif; }
 
         /* --- SLIDER TRA VISTA PLAYLIST E VISTA LISTA CANZONI --- */
         #viewsSlider {
@@ -910,7 +913,7 @@
         }
         .home-header::after {
             content: ''; position: absolute; z-index: -1;
-            top: 100%; left: 0; right: 0; height: 56px;
+            top: 100%; left: 0; right: 0; height: 12px;
             background: linear-gradient(to bottom, var(--bg-main) 0%, transparent 100%);
             pointer-events: none;
         }
@@ -942,6 +945,15 @@
         #searchInput::-webkit-search-results-button,
         #searchInput::-webkit-search-results-decoration { display:none; -webkit-appearance:none; }
         #searchInput::placeholder { color:var(--immersive-color); opacity:0.55; }
+        .home-header-icons { display:flex; align-items:center; gap:4px; margin-left:auto; }
+        .home-header-icons .menu-icon-btn { width:40px; height:40px; background:transparent; color:var(--text-main); font-size:19px; margin:0; }
+        .sleep-timer-btn { opacity:.75; }
+        .sleep-timer-btn.on { opacity:1; color:var(--immersive-accent) !important; }
+        .sleep-timer-face { display:flex; align-items:center; justify-content:center; min-width:28px; font-size:15px; font-weight:800; transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .2s ease; }
+        .home-pills { display:flex; gap:8px; margin-top:14px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+        .home-pills::-webkit-scrollbar { display:none; }
+        .home-pill { flex:1 1 0; height:34px; padding:0 4px; display:flex; align-items:center; justify-content:center; white-space:nowrap; transition:background-color .35s ease, color .35s ease, border-color .35s ease; border-radius:999px; border:1px solid rgba(255,255,255,0.22); background:transparent; color:var(--text-main); font-size:12.5px; font-weight:600; }
+        .home-pill.active { background:var(--text-main); color:var(--bg-main); border-color:var(--text-main); }
 
         /* ================= SUGGERIMENTI LIVE (autocomplete via Deezer) =================
            Dropdown che compare mentre si digita nella barra di ricerca, prima ancora di
@@ -986,10 +998,18 @@
            sfondo/dissolvenza via pseudo-elementi propri (vedi ::before/::after sotto). */
         .results-header {
             position: sticky; top: 0; z-index: 25;
-            display:flex; align-items:center; gap:14px;
-            padding:10px 8px 6px; height:40px;
-            transform: translateZ(0); /* vedi nota sul compositing sopra .home-header */
+            display:flex; flex-direction:column; align-items:stretch; gap:2px;
+            padding:max(2px, calc(env(safe-area-inset-top, 0px) - 14px)) 18px 6px;
+            transform: translateZ(0);
         }
+        .results-actions { display:flex; align-items:center; gap:10px; margin-top:6px; }
+        .results-play-btn { display:flex; align-items:center; gap:9px; height:36px; padding:0 20px; box-sizing:border-box; border-radius:999px;
+            background:var(--immersive-accent, #fff); color:var(--immersive-accent-text, #111);
+            font-size:14px; font-weight:800; border:none; cursor:pointer; }
+        .results-play-btn:active { transform:scale(.96); }
+        #resultsMeta { font-size:12px; color:var(--text-muted); font-weight:600; margin-top:1px; }
+        .track-duration { font-size:12.5px; color:var(--text-muted); font-weight:600; flex:0 0 auto; }
+        html.immersive .track-row.playing .track-duration { color:var(--immersive-accent-text) !important; }
         /* Stesso schema del .home-header qui sopra: sfondo pieno + dissolvenza tramite
            pseudo-elementi figli, sempre disegnati nell'ordine giusto rispetto alla
            lista canzoni che scorre sotto (vedi commento esteso sopra su .home-header). */
@@ -1001,7 +1021,7 @@
         }
         .results-header::after {
             content: ''; position: absolute; z-index: -1;
-            top: 100%; left: 0; right: 0; height: 56px;
+            top: 100%; left: 0; right: 0; height: 12px;
             background: linear-gradient(to bottom, var(--bg-main) 0%, transparent 100%);
             pointer-events: none;
         }
@@ -1011,9 +1031,9 @@
            .home-header/.results-header qui sopra, per evitare i problemi di clipping/
            stacking tra contenitori con overflow diversi. I due elementi vuoti che
            c'erano prima nell'HTML sono stati rimossi, non servono più. */
-        .results-header .back-btn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.05); flex:0 0 auto; }
-        .results-header .rt { font-size:16px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; color: var(--accent); }
-        .results-header .refresh-btn { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.05); flex:0 0 auto; font-size:13px; opacity:.85; }
+        .results-header .back-btn { width:36px; height:28px; margin-left:-8px; display:flex; align-items:center; justify-content:center; background:transparent; flex:0 0 auto; }
+        .results-header .rt { font-size:25px; font-weight:800; letter-spacing:.01em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; color:var(--text-main); }
+        .results-header .refresh-btn { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:transparent; border:1.5px solid rgba(255,255,255,0.35); color:var(--text-main); flex:0 0 auto; font-size:14px; }
         .results-header .refresh-btn:active { transform:scale(0.9); }
 
         /* ================= RIORDINO MANUALE DEI BRANI (playlist locali) =================
@@ -1780,28 +1800,38 @@
                          mantiene sempre la sua altezza naturale (niente più vuoti). -->
                     <div class="home-header" id="homeHeader">
                         <div class="home-header-row">
-                            <button id="apiConfigBtn" class="menu-icon-btn" title="Impostazioni">
-                                <span class="menu-bars"><span></span><span></span></span>
-                            </button>
-                            <h1 class="app-title display"><span class="custom-text-accent">Sbixi</span>Local</h1>
+                            <h1 class="app-title display">SBIXI<span class="custom-text-accent">LOCAL</span></h1>
+                            <div class="home-header-icons">
+                                <button id="homeSleepTimerBtn" class="menu-icon-btn sleep-timer-btn" title="Timer sonno">
+                                    <span class="sleep-timer-face"><i class="fa-regular fa-clock"></i></span>
+                                </button>
+                                <button id="addFolderBtn" class="menu-icon-btn" title="Aggiungi cartella">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                                <button id="apiConfigBtn" class="menu-icon-btn" title="Impostazioni">
+                                    <i class="fa-solid fa-gear"></i>
+                                </button>
+                            </div>
                         </div>
-
-                        <div class="quick-eyebrow" style="display:flex;align-items:center;justify-content:space-between;">
-                            <span>Playlist</span>
-                            <button id="addFolderBtn" class="menu-icon-btn" title="Aggiungi cartella" style="width:32px;height:32px;">
-                                <i class="fa-solid fa-plus"></i>
-                            </button>
+                        <div class="search-pill" id="searchContainer">
+                            <button id="searchTriggerBtn" class="mag-btn" title="Cerca"><i class="fa-solid fa-magnifying-glass"></i></button>
+                            <input type="search" id="searchInput" placeholder="Cerca nelle tue playlist" autocomplete="off" autocorrect="off" spellcheck="false">
                         </div>
-                        <div id="recentGrid" class="quick-grid hidden"></div>
-                        <div id="recentTracksSection" class="hidden">
-                            <div class="quick-eyebrow">Canzoni recenti</div>
-                            <div id="recentTracksCol" class="tracks-col"></div>
+                        <div class="home-pills" id="homePills">
+                            <button class="home-pill active" data-target="recentGrid">Playlist</button>
+                            <button class="home-pill" data-target="recentTracksSection">Recenti</button>
+                            <button class="home-pill" data-target="addFolder">Cartelle</button>
                         </div>
-
-                        <div id="emptyHome" class="empty-home">
-                            <i class="fa-solid fa-folder-open"></i>
-                            <p>Tocca "+" per aggiungere una cartella di musica dal telefono.<br>Le tue playlist e i brani ascoltati appariranno qui.</p>
-                        </div>
+                    </div>
+                    <div class="quick-eyebrow">Playlist</div>
+                    <div id="recentGrid" class="quick-grid hidden"></div>
+                    <div id="recentTracksSection" class="hidden">
+                        <div class="quick-eyebrow">Canzoni recenti</div>
+                        <div id="recentTracksCol" class="tracks-col"></div>
+                    </div>
+                    <div id="emptyHome" class="empty-home">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <p>Tocca "+" per aggiungere una cartella di musica dal telefono.<br>Le tue playlist e i brani ascoltati appariranno qui.</p>
                     </div>
                 </div>
                 <!-- VISTA 2: Lista Canzoni (risultati ricerca / playlist aperta) -->
@@ -1815,18 +1845,16 @@
                             <i class="fa-solid fa-arrow-left"></i>
                         </button>
                         <span class="rt display" id="resultsTitle">Risultati</span>
-                        <button id="resetOrderBtn" class="hidden refresh-btn" title="Ripristina l'ordine originale">
-                            <i class="fa-solid fa-rotate-left"></i>
-                        </button>
-                        <button id="reorderPlaylistBtn" class="hidden refresh-btn" title="Riordina brani">
-                            <i class="fa-solid fa-arrows-up-down"></i>
-                        </button>
-                        <button id="refreshPlaylistBtn" class="hidden refresh-btn" title="Aggiorna playlist (rilegge la cartella)">
-                            <i class="fa-solid fa-rotate"></i>
-                        </button>
+                        <div id="resultsMeta"></div>
+                        <div class="results-actions">
+                            <button id="resultsPlayBtn" class="results-play-btn" title="Riproduci"><i class="fa-solid fa-play"></i><span>Play</span></button>
+                            <button id="resetOrderBtn" class="hidden refresh-btn" title="Ripristina l'ordine originale"><i class="fa-solid fa-rotate-left"></i></button>
+                            <button id="reorderPlaylistBtn" class="hidden refresh-btn" title="Riordina brani"><i class="fa-solid fa-arrows-up-down"></i></button>
+                            <button id="refreshPlaylistBtn" class="hidden refresh-btn" title="Aggiorna playlist (rilegge la cartella)"><i class="fa-solid fa-rotate"></i></button>
+                        </div>
                     </div>
                     <p id="resultsStatusText" class="hidden text-xs p-8 italic text-center mt-12 custom-text-muted"></p>
-                    <div id="trackList" class="pb-28 px-6 pt-4"></div>
+                    <div id="trackList" class="pb-28 px-5 pt-2"></div>
                 </div>
             </div>
         </section>
@@ -4504,7 +4532,7 @@
                 const thumb = resolvedThumbnails[i];
                 return `
                 <div class="home-track-row${currentPlayingId && it.id === currentPlayingId ? ' playing' : ''}" data-index="${i}">
-                    <div class="rounded-full overflow-hidden shrink-0 relative track-thumb-wrap" style="width:44px;height:44px;">
+                    <div class="rounded-full overflow-hidden shrink-0 relative track-thumb-wrap" style="width:48px;height:48px;">
                         <div style="width:100%;height:100%;background-size:cover;background-position:center;background-color:var(--bg-input);${thumb ? `background-image:url('${thumb.replace(/'/g, "\\'")}')` : ''}"></div>
                     </div>
                     <div class="home-track-meta">
@@ -5025,6 +5053,36 @@
             renderTracklist(0);
         }
 
+        function fmtDur(sec) { sec = Math.round(sec || 0); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+        function updateResultsMeta() {
+            const el = document.getElementById('resultsMeta'); if (!el) return;
+            const n = appState.tracks.length;
+            const total = appState.tracks.reduce((a,t)=>a+(t.durationSec||0),0);
+            const known = appState.tracks.filter(t=>t.durationSec>0).length;
+            el.textContent = n ? (n + ' tracks' + (known >= Math.max(1,n-1) && total ? ' \u2022 ' + Math.round(total/60) + ' min' : '')) : '';
+        }
+        const DURATION_CACHE_KEY='sbixilocal_durations_v1';
+        let durationCache={}; try{durationCache=JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)||'{}')}catch(e){}
+        let durationFillToken=0;
+        async function fillMissingDurations(){
+            const token=++durationFillToken; const tracks=appState.tracks;
+            tracks.forEach(t=>{ if(!t.durationSec && durationCache[t.id]) t.durationSec=durationCache[t.id]; });
+            updateResultsMeta();
+            const missing=tracks.filter(t=>!t.durationSec && t.id);
+            if(!missing.length || !window.SbixiFolderAccess?.getDurations) return;
+            for(let i=0;i<missing.length;i+=25){
+                if(token!==durationFillToken || tracks!==appState.tracks) return;
+                const chunk=missing.slice(i,i+25);
+                try{
+                    const res=await SbixiFolderAccess.getDurations(chunk.map(t=>t.id));
+                    (res.durations||[]).forEach((sec,j)=>{ if(sec>0){chunk[j].durationSec=sec;durationCache[chunk[j].id]=sec;} });
+                    try{localStorage.setItem(DURATION_CACHE_KEY,JSON.stringify(durationCache))}catch(e){}
+                    tracks.forEach((t,idx)=>{ const el=document.querySelector(`[data-duration-for="${idx}"]`); if(el&&t.durationSec)el.textContent=fmtDur(t.durationSec); });
+                    updateResultsMeta();
+                }catch(e){ return; }
+                await new Promise(r=>setTimeout(r,30));
+            }
+        }
         function renderTracklist(fromIndex = 0) {
             const trackListDiv = document.getElementById('trackList');
             const resultsStatusText = document.getElementById('resultsStatusText');
@@ -5068,6 +5126,7 @@
             }
 
             if (resultsStatusText) resultsStatusText.classList.add('hidden');
+            updateResultsMeta(); fillMissingDurations();
 
             const buildRow = (index) => {
                 if (document.getElementById(`track-row-${index}`)) return;
@@ -5080,7 +5139,7 @@
                 // l'avevano TUTTE (migliaia di animazioni/layer, con le righe oltre la 20ª
                 // invisibili per quasi un secondo).
                 const animateIn = (index - fromIndex) < 14;
-                trackRow.className = `track-row${animateIn ? ' track-row-enter' : ''} flex items-center gap-3.5 py-2.5 cursor-pointer transition-colors${isPlaying ? ' playing' : ''}`;
+                trackRow.className = `track-row${animateIn ? ' track-row-enter' : ''} flex items-center gap-3 py-1.5 cursor-pointer transition-colors${isPlaying ? ' playing' : ''}`;
                 // Scaglionato dall'alto verso il basso: ogni riga appare poco dopo la precedente,
                 // così il caricamento (immagini, dati) resta mascherato dall'animazione stessa.
                 trackRow.style.animationDelay = `${Math.min(index - fromIndex, 20) * 45}ms`;
@@ -5090,9 +5149,10 @@
                         <img id="track-img-${index}" src="${track.thumbnail || FALLBACK_ARTWORK}" class="w-full h-full object-cover track-thumb-img" alt="" onload="this.classList.add('loaded')">
                     </div>
                     <div class="flex-1 overflow-hidden">
-                        <p class="text-sm font-bold truncate ${isPlaying ? 'custom-text-accent font-black' : 'text-white'}">${escapeHtml(track.title)}</p>
-                        <p class="text-xs truncate mt-1 custom-text-muted font-medium">${escapeHtml(track.channel)}</p>
+                        <p class="text-[15px] font-bold truncate ${isPlaying ? 'custom-text-accent font-black' : 'text-white'}">${escapeHtml(track.title)}</p>
+                        <p class="text-[12.5px] truncate mt-0.5 custom-text-muted font-medium">${escapeHtml(track.channel)}</p>
                     </div>
+                    <span class="track-duration" data-duration-for="${index}">${track.durationSec ? fmtDur(track.durationSec) : ''}</span>
                     <div class="track-move">
                         <button type="button" class="tm-grip" aria-label="Trascina per spostare"><i class="fa-solid fa-grip-lines"></i></button>
                     </div>
@@ -5925,6 +5985,7 @@
         // Non persistito: a differenza del repeat, un timer che sopravvivesse alla chiusura
         // dell'app metterebbe in pausa la riproduzione in un momento inatteso al riavvio.
         let sleepTimerHandle = null;
+        let sleepTimerMinutes = 0;
 
         // Ultimo minutaggio scelto sullo slider (30-150, scatti di 10): riproposto alla
         // prossima apertura del modal, si riparte sempre da 90 solo al primo avvio o dopo
@@ -5933,7 +5994,7 @@
         let sleepTimerSelectedMinutes = 90;
 
         function updateSleepTimerButtonUI() {
-            document.getElementById('sleepTimerBtn')?.classList.toggle('active', sleepTimerHandle !== null);
+            document.getElementById('sleepTimerBtn')?.classList.toggle('active', sleepTimerHandle !== null); updateHomeSleepTimerUI();
         }
 
         // Aggiorna solo la UI del modal (etichetta minuti + riempimento bicolore dello
@@ -5948,6 +6009,12 @@
             slider.style.background = `linear-gradient(to right, var(--hair, rgba(243,239,230,0.18)) 0%, var(--hair, rgba(243,239,230,0.18)) ${pct}%, var(--accent) ${pct}%, var(--accent) 100%)`;
         }
 
+        function updateHomeSleepTimerUI(){
+            const btn=document.getElementById('homeSleepTimerBtn'); if(!btn)return;
+            const face=btn.querySelector('.sleep-timer-face');
+            btn.classList.toggle('on', !!sleepTimerHandle);
+            if(face) face.innerHTML = sleepTimerHandle && sleepTimerMinutes ? String(sleepTimerMinutes) : '<i class="fa-regular fa-clock"></i>';
+        }
         function openSleepTimerModal() {
             const slider = document.getElementById('sleepTimerSlider');
             if (slider) slider.value = sleepTimerSelectedMinutes;
@@ -5972,13 +6039,14 @@
         // è accesa lo cancella subito, utile se è stato attivato per errore.
         function cancelSleepTimer() {
             if (sleepTimerHandle) clearTimeout(sleepTimerHandle);
-            sleepTimerHandle = null;
-            updateSleepTimerButtonUI();
+            sleepTimerHandle = null; sleepTimerMinutes = 0;
+            updateSleepTimerButtonUI(); updateHomeSleepTimerUI();
         }
 
         // Selezionare una nuova durata sovrascrive sempre un timer già in corso (nessuna
         // conferma richiesta): l'utente lo riapre apposta per cambiare idea sul minutaggio.
         function setSleepTimer(minutes) {
+            sleepTimerMinutes = minutes;
             if (sleepTimerHandle) clearTimeout(sleepTimerHandle);
             sleepTimerHandle = setTimeout(() => {
                 if (player?.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
@@ -6075,6 +6143,41 @@
         function showVisualApiError() {
             document.getElementById('apiErrorBadge')?.classList.remove('hidden');
         }
+
+        // Home/playlist copiate da Sbixify APK, adattate ai dati locali.
+        document.getElementById('resultsPlayBtn')?.addEventListener('click',()=>{ if(appState.tracks.length){hapticFeedback();loadTrack(0);} });
+        document.querySelectorAll('.home-pill').forEach(pill=>pill.addEventListener('click',()=>{
+            document.querySelectorAll('.home-pill').forEach(x=>x.classList.remove('active')); pill.classList.add('active');
+            const home=document.getElementById('homeView'), header=document.getElementById('homeHeader');
+            if(pill.dataset.target==='addFolder'){ document.getElementById('addFolderBtn')?.click(); return; }
+            if(pill.dataset.target==='recentGrid'){ home.scrollTo({top:0,behavior:'smooth'}); return; }
+            const el=document.getElementById(pill.dataset.target); if(!el||el.classList.contains('hidden'))return;
+            const top=el.getBoundingClientRect().top-home.getBoundingClientRect().top+home.scrollTop-(header?header.getBoundingClientRect().height:0)-8;
+            home.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+        }));
+        (function(){
+            const home=document.getElementById('homeView'),header=document.getElementById('homeHeader'); if(!home)return; let ticking=false;
+            home.addEventListener('scroll',()=>{ if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;
+                const pills=Array.from(document.querySelectorAll('.home-pill')).filter(p=>p.dataset.target!=='addFolder');
+                const line=home.getBoundingClientRect().top+(header?header.getBoundingClientRect().height:0)+24; let current=pills[0];
+                pills.forEach(pill=>{const el=document.getElementById(pill.dataset.target);if(el&&!el.classList.contains('hidden')&&el.getBoundingClientRect().top<=line)current=pill;});
+                document.querySelectorAll('.home-pill').forEach(x=>x.classList.toggle('active',x===current));
+            });},{passive:true});
+        })();
+        document.getElementById('homeSleepTimerBtn')?.addEventListener('click',()=>{
+            const steps=[0,30,60,90], cur=sleepTimerHandle?sleepTimerMinutes:0, idx=steps.indexOf(cur), mins=idx>=0?steps[(idx+1)%steps.length]:0;
+            const face=document.querySelector('#homeSleepTimerBtn .sleep-timer-face');
+            face?.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.55)',opacity:0,offset:.45},{transform:'scale(1.12)',opacity:1,offset:.75},{transform:'scale(1)',opacity:1}],{duration:320,easing:'cubic-bezier(.34,1.56,.64,1)'});
+            setTimeout(()=>{ if(mins)setSleepTimer(mins);else cancelSleepTimer(); },140);
+        });
+        (function(){
+            const input=document.getElementById('searchInput'); if(!input)return;
+            const apply=()=>{ const q=input.value.trim().toLowerCase();
+                document.querySelectorAll('#recentGrid .qcard, #recentTracksCol .home-track-row').forEach(el=>{ el.style.display=!q||el.textContent.toLowerCase().includes(q)?'':'none'; });
+            };
+            input.addEventListener('input',apply);
+            document.getElementById('searchTriggerBtn')?.addEventListener('click',()=>input.focus());
+        })();
     </script>
 </body>
 </html>

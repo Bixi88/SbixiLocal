@@ -35,6 +35,10 @@ const SbixiFolderAccess = (() => {
   // Copia il file nella cache dell'app (lato nativo, veloce) e ritorna il percorso
   // reale: usalo con Capacitor.convertFileSrc(path) per ottenere un src riproducibile
   // direttamente da <audio>, senza passare i byte come stringa attraverso JS.
+  async function getDurations(uris) {
+    return await plugin().getDurations({ uris });
+  }
+
   async function copyToCache(uri) {
     return await plugin().copyToCache({ uri });
   }
@@ -70,5 +74,5 @@ const SbixiFolderAccess = (() => {
     return { blobUrl: URL.createObjectURL(blob), mimeType: res.mimeType };
   }
 
-  return { pickFolder, listFolder, listPersistedFolders, releaseFolder, copyToCache, readAudioAsBlobUrl, readFileRaw };
+  return { pickFolder, listFolder, listPersistedFolders, releaseFolder, getDurations, copyToCache, readAudioAsBlobUrl, readFileRaw };
 })();

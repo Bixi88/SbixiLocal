@@ -1,6 +1,7 @@
 package com.bixi.sbixifylocal
 
 import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Base64
@@ -79,6 +80,37 @@ class FolderAccessPlugin : Plugin() {
         } else {
             call.resolve(ret)
         }
+    }
+
+
+    // Durate reali dei file locali per minutaggi singoli e totale playlist.
+    // Il JS chiama a blocchi da 25 e mette in cache: aprire una cartella grande
+    // non deve bloccare l'interfaccia leggendo migliaia di file in una volta.
+    @PluginMethod
+    fun getDurations(call: PluginCall) {
+        val uris = call.getArray("uris")
+        if (uris == null) { call.reject("Parametro 'uris' mancante"); return }
+        Thread {
+            val out = JSArray()
+            for (i in 0 until uris.length()) {
+                var seconds = 0.0
+                val retriever = MediaMetadataRetriever()
+                try {
+                    val uri = Uri.parse(uris.getString(i))
+                    context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                        retriever.setDataSource(pfd.fileDescriptor)
+                        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                        seconds = ms / 1000.0
+                    }
+                } catch (e: Exception) {
+                    seconds = 0.0
+                } finally {
+                    try { retriever.release() } catch (e: Exception) {}
+                }
+                out.put(seconds)
+            }
+            val ret = JSObject(); ret.put("durations", out); call.resolve(ret)
+        }.start()
     }
 
     // Copia il file (via ContentResolver, streaming) nella cache dell'app e ritorna il
