@@ -945,15 +945,6 @@
         #searchInput::-webkit-search-results-button,
         #searchInput::-webkit-search-results-decoration { display:none; -webkit-appearance:none; }
         #searchInput::placeholder { color:var(--immersive-color); opacity:0.55; }
-        .home-header-icons { display:flex; align-items:center; gap:4px; margin-left:auto; }
-        .home-header-icons .menu-icon-btn { width:40px; height:40px; background:transparent; color:var(--text-main); font-size:19px; margin:0; }
-        .sleep-timer-btn { opacity:.75; }
-        .sleep-timer-btn.on { opacity:1; color:var(--immersive-accent) !important; }
-        .sleep-timer-face { display:flex; align-items:center; justify-content:center; min-width:28px; font-size:15px; font-weight:800; transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .2s ease; }
-        .home-pills { display:flex; gap:8px; margin-top:14px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
-        .home-pills::-webkit-scrollbar { display:none; }
-        .home-pill { flex:1 1 0; height:34px; padding:0 4px; display:flex; align-items:center; justify-content:center; white-space:nowrap; transition:background-color .35s ease, color .35s ease, border-color .35s ease; border-radius:999px; border:1px solid rgba(255,255,255,0.22); background:transparent; color:var(--text-main); font-size:12.5px; font-weight:600; }
-        .home-pill.active { background:var(--text-main); color:var(--bg-main); border-color:var(--text-main); }
 
         /* ================= SUGGERIMENTI LIVE (autocomplete via Deezer) =================
            Dropdown che compare mentre si digita nella barra di ricerca, prima ancora di
@@ -1087,13 +1078,19 @@
            sotto, fuori da quella zona) la porta oltre la sfumatura; essendo padding e non
            margin negativo altrove, spinge naturalmente in basso anche tutto quello che
            segue nel flusso (griglia playlist, canzoni), niente altro da ritoccare. */
-        .home-header + .quick-eyebrow { padding-top: 34px; }
-        .quick-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 9px; padding:14px 9px 20px; justify-items:center; transform: translateZ(0); }
-        .qcard { display:flex; flex-direction:column; align-items:center; gap:9px; cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; width:100%; min-width:0; }
+        .home-header + .quick-eyebrow { padding-top: 17px; }
+        .quick-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 9px; padding:14px 9px 20px; justify-items:center; transform: translateZ(0); position:relative; }
+        .qcard { display:flex; flex-direction:column; align-items:center; gap:9px; cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; width:100%; min-width:0; touch-action:pan-y; transition:transform .22s ease, opacity .2s ease, filter .2s ease; }
+        .qcard.drag-ready { touch-action:none; }
+        .quick-grid.reordering .qcard:not(.dragging) { opacity:.38; filter:blur(1.6px) brightness(.65); }
+        .qcard.dragging { z-index:20; transition:none; opacity:1; filter:none; }
+        .qcard.dragging .circle { box-shadow:0 18px 34px -10px rgba(0,0,0,.75); }
+        .qcard.pinned .circle, .qcard.pinned.latest .circle, html.immersive .qcard.pinned .circle, html.immersive .qcard.pinned.latest .circle { box-shadow:0 0 0 3px #111, 0 0 0 6px #fff, 0 10px 22px -8px rgba(0,0,0,.5); }
+        .qcard-slot-ghost { position:absolute; border:2px dashed rgba(255,255,255,.55); background:rgba(255,255,255,.07); border-radius:50%; pointer-events:none; z-index:0; transition:left .22s ease, top .22s ease; }
         .qcard * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
         .qcard:active { transform:scale(0.96); }
         .qcard { position:relative; }
-        .qcard .circle { width:100%; aspect-ratio:1/1; border-radius:50%; background-size:calc(var(--artwork-zoom) * 100%); background-position:center; background-color:var(--bg-input); position:relative; box-shadow:0 10px 22px -8px rgba(0,0,0,.5); overflow:hidden; }
+        .qcard .circle { width:92%; aspect-ratio:1/1; border-radius:50%; background-size:calc(var(--artwork-zoom) * 100%); background-position:center; background-color:var(--bg-input); position:relative; box-shadow:0 10px 22px -8px rgba(0,0,0,.5); overflow:hidden; }
         .tracks-col { padding:2px 24px 8px; }
         .home-track-row { display:flex; align-items:center; gap:14px; padding:10px 2px; position:relative; cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
         .home-track-row * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
@@ -1145,7 +1142,7 @@
         #chartsSection:not(.hidden), #artistsItSection:not(.hidden), #artistsGlobalSection:not(.hidden) { display:block; }
         .qcard.latest .circle { box-shadow:0 10px 22px -8px rgba(0,0,0,.5); }
         .qcard.latest .name { color:var(--accent); }
-        .qcard .name { font-size:12.5px; font-weight:600; text-align:center; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-main); }
+        .qcard .name { width:100%; max-width:100%; box-sizing:border-box; padding:0 2px; font-size:12.5px; font-weight:600; text-align:center; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-main); }
         .qcard .qcard-delete {
             position: absolute; bottom: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center; font-size: 11px;
@@ -1182,9 +1179,8 @@
            e il bianco si perderebbe). */
         .qcard-pin i { -webkit-text-stroke: 0.5px #fff; text-stroke: 0.5px #fff; }
         html.immersive .qcard-pin i { -webkit-text-stroke: 0.5px #000; text-stroke: 0.5px #000; }
-        .qcard.show-delete .qcard-delete { opacity: 1; transform: scale(1); pointer-events: auto; }
-        .qcard.show-delete .qcard-pin { opacity: 1; transform: scale(1) rotate(-25deg); pointer-events: auto; }
         .qcard.show-delete .circle { animation: qcardShake 0.3s ease; }
+                .qcard.pin-anim .circle { animation: qcardShake 0.3s ease; }
         @keyframes qcardShake {
             0%, 100% { transform: rotate(0deg); }
             25% { transform: rotate(-2deg); }
@@ -1768,6 +1764,99 @@
         }
         #driveModeRotate .lyrics-state { font-size: 15px; }
         #driveModeRotate .lyrics-state i { font-size: 26px; }
+
+        /* --- PROVA home stile reference: titolo a sinistra, icone a destra --- */
+        .home-header-row { display:flex; align-items:center; justify-content:space-between; position:relative; }
+        .app-title { position:static !important; transform:none !important; text-align:left !important; font-size:28px !important; font-weight:800; letter-spacing:.01em; pointer-events:auto; margin:0 !important; }
+        .home-header-icons { display:flex; align-items:center; gap:4px; margin-left:auto; }
+        .home-header-icons .menu-icon-btn, .home-header-icons .update-btn { width:40px; height:40px; background:transparent; color:var(--text-main); font-size:19px; margin:0; }
+        .search-pill { margin-top:16px !important; background:rgba(255,255,255,0.05) !important; border:1px solid rgba(255,255,255,0.18) !important; padding:14px 18px !important; gap:12px; box-shadow:none !important; }
+        .search-pill .mag-btn { color:var(--text-main); opacity:.75; font-size:16px; }
+        #searchInput { color:var(--text-main) !important; font-size:15px !important; }
+        #searchInput::placeholder { color:var(--text-main); opacity:.55; }
+        .home-pills { display:flex; gap:8px; margin-top:14px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+        .home-pills::-webkit-scrollbar { display:none; }
+        .home-pill { flex:0 0 auto; padding:9px 20px; transition:background-color .35s ease, color .35s ease, border-color .35s ease; border-radius:999px; border:1px solid rgba(255,255,255,0.22); background:transparent; color:var(--text-main); font-size:13.5px; font-weight:600; }
+        .home-pill.active { background:var(--text-main); color:var(--bg-main); border-color:var(--text-main); }
+        #trackList .track-row p:first-of-type { font-size:14.5px !important; }
+        #trackList .track-row p:last-of-type { font-size:12px !important; }
+
+        /* Misure dalla reference (2048px -> 412px telefono) */
+        .home-header { padding:calc(env(safe-area-inset-top, 0px) + 10px) 17px 5px !important; }
+        .app-title { font-size:26px !important; color:var(--immersive-accent) !important; line-height:1.1; }
+        .home-header-icons .menu-icon-btn { width:36px; height:36px; font-size:22px; color:var(--text-main); opacity:.75; }
+        .search-pill { margin-top:16px !important; height:41px; padding:0 18px !important; }
+        .home-pills { margin-top:14px; gap:10px; }
+        .home-pill { height:34px; padding:0 20px; display:flex; align-items:center; }
+
+        .sleep-timer-btn { opacity:.75; }
+        .sleep-timer-btn.on { opacity:1; color:var(--immersive-accent) !important; }
+        .sleep-timer-face { display:flex; align-items:center; justify-content:center; min-width:28px; font-size:15px; font-weight:800; transition:transform .35s cubic-bezier(.34,1.56,.64,1), opacity .2s ease; }
+        .sleep-timer-face.morph { transform:scale(.4) rotate(-30deg); opacity:0; }
+
+        .home-pills { overflow:visible !important; gap:6px !important; }
+        .home-pill { flex:1 1 0 !important; padding:0 4px !important; font-size:12.5px !important; justify-content:center; white-space:nowrap; }
+
+        #sleepTimerBtn, #repeatBtn { position:relative; }
+        #sleepTimerBtn::after, #repeatBtn::after { content:''; position:absolute; inset:-14px; }
+
+        :root { --lx-l: 44px; --lx-r: 44px; --pane-r: var(--lx-r); }
+        @media (orientation: landscape) {
+            /* ---- Home ---- */
+            .home-header { display: flex; align-items: center; gap: 14px; padding: calc(env(safe-area-inset-top, 0px) + 8px) var(--pane-r) 0 var(--lx-l); }
+            /* Niente pillola di ricerca in orizzontale: resta solo il titolo, centrato sul pannello sinistro
+               (quindi in linea con la playlist centrale, le griglie hanno gli stessi margini). Il pulsante
+               impostazioni (invisibile) resta a sinistra, quello di aggiornamento a destra. */
+            .home-header { gap: 0; }
+            .home-header-row { flex: 1; justify-content: center; height: clamp(44px, 15vh, 56px); }
+            .menu-icon-btn { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: clamp(44px, 15vh, 56px); height: clamp(44px, 15vh, 56px); }
+            .update-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin-left: 0; }
+            .app-title { position: static; transform: none; font-size: clamp(20px, 8vh, 26px); }
+            .quick-eyebrow { padding-left: var(--lx-l); padding-right: var(--pane-r); font-size: clamp(14px, 5vh, 16px); }
+            .home-header + .quick-eyebrow { padding-top: 22px; }
+            .quick-grid { padding: 12px var(--pane-r) 18px var(--lx-l); }
+            .qcard .name { font-size: clamp(12.5px, 4.6vh, 14px); }
+            .home-track-row { gap: 16px; padding: 0; min-height: clamp(60px, 18vh, 72px); }
+            .home-track-row .track-thumb-wrap { width: clamp(44px, 16vh, 52px) !important; height: clamp(44px, 16vh, 52px) !important; }
+            .home-track-row:not(:last-child)::after { left: calc(clamp(44px, 16vh, 52px) + 16px); }
+            .home-track-meta .t-title { font-size: clamp(14px, 5.2vh, 17px); }
+            .home-track-meta .t-sub { font-size: clamp(12px, 4vh, 13.5px); }
+
+            /* ---- Lista canzoni / risultati ---- */
+            #trackList { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); column-gap: 36px; padding-left: var(--lx-l) !important; padding-right: var(--pane-r) !important; }
+            .results-header { padding: 6px var(--pane-r) 6px var(--lx-l); height: auto; min-height: clamp(52px, 17vh, 64px); gap: 16px; }
+            .results-header .back-btn { width: clamp(44px, 15vh, 56px); height: clamp(44px, 15vh, 56px); }
+            .results-header .rt { font-size: clamp(16px, 6vh, 19px); }
+            .results-header .refresh-btn { width: clamp(40px, 13vh, 48px); height: clamp(40px, 13vh, 48px); font-size: clamp(14px, 5vh, 17px); }
+            #trackList > *:not(.track-row), #trackList > .track-row-artist { grid-column: 1 / -1; }
+            .track-row { padding-top: clamp(8px, 3vh, 12px) !important; padding-bottom: clamp(8px, 3vh, 12px) !important; gap: 16px !important; }
+            .track-row .track-thumb-wrap { width: clamp(44px, 16vh, 52px) !important; height: clamp(44px, 16vh, 52px) !important; }
+            .track-row::after { left: calc(clamp(44px, 16vh, 52px) + 16px); }
+            .track-row .text-sm { font-size: clamp(14px, 5.2vh, 17px); }
+            .track-row .text-xs { font-size: clamp(12px, 4vh, 13.5px); }
+            .track-row.track-row-artist .text-sm { font-size: clamp(15px, 5.4vh, 18px); }
+        }
+        /* ===== ORIZZONTALE: ritocchi (il verticale non cambia) ===== */
+        @media (orientation: landscape) {
+            /* Home: niente ingranaggio, titolo allineato alle scritte di sezione */
+            #apiConfigBtn, #homeSleepTimerBtn { display: none !important; }
+            .home-header { padding-left: var(--lx-l) !important; gap: 12px; }
+            .home-header-row { flex: 0 0 auto; justify-content: flex-start; gap: 6px; }
+            .home-header-icons { margin-left: 0; }
+            .home-header-icons .menu-icon-btn, .home-header-icons .update-btn { position: static; transform: none; width: 34px; height: 34px; }
+            .home-pills { flex: 1 1 0; min-width: 0; margin-top: 0; }
+            /* Cover della home -20% (la lista dentro la playlist resta invariata) */
+            .qcard .circle { width: 73.6%; }
+            .home-track-row .track-thumb-wrap { width: clamp(35px, 12.8vh, 42px) !important; height: clamp(35px, 12.8vh, 42px) !important; }
+            .home-track-row:not(:last-child)::after { left: calc(clamp(35px, 12.8vh, 42px) + 16px); }
+            /* Playlist: freccia, nome e brani/minuti su una riga, senza pulsanti */
+            .results-header { flex-direction: row; align-items: center; gap: 10px; min-height: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: 2px; }
+            .results-header .back-btn { flex: 0 0 auto; width: 40px; height: 40px; }
+            .results-header .rt { flex: 0 1 auto; min-width: 0; margin: 0; }
+            #resultsMeta { flex: 0 0 auto; margin: 0; white-space: nowrap; }
+            .results-header .results-actions { display: none !important; }
+        }
+        #settingsPlaylists > * + * { margin-top:12px; }
     </style>
 </head>
 <body class="flex flex-col justify-between hidden py-4 box-border h-full app-body-bg relative">
@@ -1800,7 +1889,7 @@
                          mantiene sempre la sua altezza naturale (niente più vuoti). -->
                     <div class="home-header" id="homeHeader">
                         <div class="home-header-row">
-                            <h1 class="app-title display">SBIXI<span class="custom-text-accent">LOCAL</span></h1>
+                            <h1 class="app-title display">SBIXILOCAL</h1>
                             <div class="home-header-icons">
                                 <button id="homeSleepTimerBtn" class="menu-icon-btn sleep-timer-btn" title="Timer sonno">
                                     <span class="sleep-timer-face"><i class="fa-regular fa-clock"></i></span>
@@ -2071,7 +2160,7 @@
                         <i class="fa-solid fa-plus mr-1"></i>Aggiungi
                     </button>
                 </div>
-                <div id="localPlaylistsList"></div>
+                <div id="settingsPlaylists" class="space-y-3"></div>
             </div>
 
             <div class="flex items-center justify-end space-x-3 mt-6 border-t border-white/5 pt-4">
@@ -4222,7 +4311,7 @@
         function openApiModal() {
             const modal = document.getElementById('apiModal');
             if (modal) modal.classList.add('active');
-            renderLocalPlaylistsInSettings();
+            renderSettingsPlaylists();
         }
         function closeApiModal() {
             // Come closeNowPlayingSheet()/closeSleepTimerModal(): se in cima allo stack
@@ -4249,7 +4338,7 @@
                 const folder = await SbixiFolderAccess.pickFolder();
                 const key = 'folder:' + folder.uri;
                 addRecentItem({ name: folder.name, type: 'playlist', url: key, artwork: null });
-                renderLocalPlaylistsInSettings();
+                renderSettingsPlaylists();
                 showToast('Cartella aggiunta: ' + folder.name);
 
                 const result = await pickPlaylistCoverArt(key, tracksFromFolderResult(folder));
@@ -4269,30 +4358,7 @@
         }
 
         // Elenco delle playlist locali dentro il pannello Impostazioni, con pulsante rimuovi.
-        function renderLocalPlaylistsInSettings() {
-            const list = document.getElementById('localPlaylistsList');
-            if (!list) return;
-            const items = loadRecentItems().filter(it => it.type === 'playlist' && it.url && it.url.startsWith('folder:'));
-            if (items.length === 0) {
-                list.innerHTML = '<p class="text-xs custom-text-muted">Nessuna cartella aggiunta.</p>';
-                return;
-            }
-            list.innerHTML = items.map((it) => `
-                <div class="flex items-center justify-between py-2 border-b border-white/5">
-                    <span class="text-sm text-white truncate flex-1">${escapeHtml(it.name)}</span>
-                    <button class="text-xs custom-text-muted px-2" data-folder-url="${escapeHtml(it.url)}">Rimuovi</button>
-                </div>
-            `).join('');
-            list.querySelectorAll('button[data-folder-url]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const url = btn.dataset.folderUrl;
-                    const items2 = loadRecentItems();
-                    const idx = items2.findIndex(it => it.url === url);
-                    if (idx !== -1) removeRecentItemFromHome(idx, items2[idx]);
-                    renderLocalPlaylistsInSettings();
-                });
-            });
-        }
+        
 
         // Playlist locali aggiunte prima di avere questa funzione sono rimaste senza
         // copertina: al primo disegno della home proviamo a recuperarla, un solo
@@ -4321,101 +4387,225 @@
             });
         }
 
+        function togglePinByUrl(url) {
+            const idx = loadRecentItems().findIndex(it => it.url === url);
+            if (idx >= 0) togglePinRecentPlaylist(idx);
+        }
+
+        // Impostazioni -> Playlist: le stesse dei cerchi in home, con "Fissa" e cancella
+        function renderSettingsPlaylists() {
+            const box = document.getElementById('settingsPlaylists');
+            if (!box) return;
+            const items = loadRecentItems();
+            if (!items.length) {
+                box.innerHTML = '<p class="text-[10px] custom-text-muted">Nessuna cartella aggiunta.</p>';
+                return;
+            }
+            box.innerHTML = items.map((it) => `
+                <div class="flex items-center space-x-3">
+                    <div style="width:36px;height:36px;border-radius:50%;flex:none;background-size:cover;background-position:center;background-color:var(--bg-input);${it.artwork ? `background-image:url('${escapeHtml(it.artwork.replace(/'/g, "%27"))}')` : ''}"></div>
+                    <span class="text-xs font-semibold text-[var(--text-main)] truncate" style="flex:1;min-width:0;">${escapeHtml(it.name)}</span>
+                    <button type="button" data-act="pin" aria-pressed="${!!it.pinned}" aria-label="Fissa" class="font-bold text-xs px-3 py-2 rounded-xl active:scale-95 transition-all ${it.pinned ? 'custom-bg-accent' : 'border border-white/10 custom-text-muted'}" style="flex:none;${it.pinned ? 'color:#1a1305;' : ''}"><i class="fa-solid fa-thumbtack"></i></button>
+                    <button type="button" data-act="del" aria-label="Cancella" class="text-xs rounded-xl active:scale-95 transition-all border border-white/10 custom-text-muted" style="flex:none;width:34px;height:34px;"><i class="fa-solid fa-xmark"></i></button>
+                </div>`).join('');
+            box.querySelectorAll('button').forEach((btn, n) => {
+                const item = items[Math.floor(n / 2)];
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    hapticFeedback();
+                    if (btn.dataset.act === 'pin') { togglePinByUrl(item.url); return; }
+                    const idx = loadRecentItems().findIndex(it => it.url === item.url);
+                    if (idx >= 0) removeRecentItemFromHome(idx, item);
+                });
+            });
+        }
+
+        function applyHomeFilter() {
+            const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            document.querySelectorAll('#recentGrid .qcard, #recentTracksCol .home-track-row')
+                .forEach(el => { el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+        }
+
         function renderRecentHome() {
             const grid = document.getElementById('recentGrid');
             if (!grid) return;
 
             const items = loadRecentItems();
+            renderSettingsPlaylists();
             if (items.length === 0) {
+                backfillMissingFolderCovers(items);
                 grid.classList.add('hidden');
                 grid.innerHTML = '';
                 updateEmptyHomeState();
                 return;
             }
 
-            backfillMissingFolderCovers(items);
-
             grid.classList.remove('hidden');
             grid.innerHTML = items.map((it, i) => `
                 <div class="qcard${i === 0 ? ' latest' : ''}${it.pinned ? ' pinned' : ''}" data-index="${i}">
                     <div class="circle" style="${it.artwork ? `background-image:url('${it.artwork.replace(/'/g, "\\'")}')` : ''}"></div>
-                    <button class="qcard-pin" data-index="${i}" title="${it.pinned ? 'Spunta' : 'Pin'}">
-                        <i class="fa-solid fa-thumbtack"></i>
-                    </button>
-                    <button class="qcard-delete" data-index="${i}" title="Rimuovi">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
                     <div class="name">${escapeHtml(it.name)}</div>
                 </div>
             `).join('');
 
             const LONG_PRESS_MS = 500;
-            grid.querySelectorAll('.qcard').forEach(card => {
+            const allCards = [...grid.querySelectorAll('.qcard')];
+            allCards.forEach(card => {
                 const idx = parseInt(card.dataset.index, 10);
                 let pressTimer = null;
+                let pinTimer = null;
                 let longPressFired = false;
+                let dragReady = false;
+                let dragging = false;
+                let dragMoved = false;
+                let startX = 0, startY = 0;
+                let slots = [];
+                let targetIdx = idx;
+                let ghost = null;
+                const pinnedCount = items.filter(it => it.pinned).length;
+                const groupStart = items[idx]?.pinned ? 0 : pinnedCount;
+                const groupEnd = items[idx]?.pinned ? pinnedCount - 1 : items.length - 1;
 
-                const startPress = () => {
+                const cleanupDragVisuals = () => {
+                    grid.classList.remove('reordering');
+                    card.classList.remove('dragging', 'drag-ready');
+                    card.style.transform = '';
+                    allCards.forEach(c => { if (c !== card) c.style.transform = ''; });
+                    if (ghost) { ghost.remove(); ghost = null; }
+                    dragReady = false;
+                    dragging = false;
+                };
+
+                const beginDrag = () => {
+                    // se la sto spostando non deve fissarsi / sbloccarsi
+                    clearTimeout(pinTimer);
+                    dragging = true;
+                    dragMoved = true;
+                    slots = allCards.map(c => ({ left: c.offsetLeft, top: c.offsetTop, width: c.offsetWidth, height: c.offsetHeight }));
+                    grid.classList.add('reordering');
+                    card.classList.add('dragging');
+                    const circle = card.querySelector('.circle');
+                    ghost = document.createElement('div');
+                    ghost.className = 'qcard-slot-ghost';
+                    ghost.style.width = circle.offsetWidth + 'px';
+                    ghost.style.height = circle.offsetHeight + 'px';
+                    ghost.style.left = (slots[idx].left + (slots[idx].width - circle.offsetWidth) / 2) + 'px';
+                    ghost.style.top = slots[idx].top + 'px';
+                    grid.appendChild(ghost);
+                };
+
+                const updateDrag = (e) => {
+                    const dx = e.clientX - startX;
+                    const dy = e.clientY - startY;
+                    if (!dragging) {
+                        if (Math.hypot(dx, dy) < 8) return;
+                        beginDrag();
+                    }
+                    card.style.transform = `translate(${dx}px, ${dy}px) scale(1.05)`;
+                    const gridRect = grid.getBoundingClientRect();
+                    const px = e.clientX - gridRect.left;
+                    const py = e.clientY - gridRect.top;
+                    let nearest = idx;
+                    let best = Infinity;
+                    for (let i = groupStart; i <= groupEnd; i++) {
+                        const cx = slots[i].left + slots[i].width / 2;
+                        const cy = slots[i].top + slots[i].height / 2;
+                        const dist = (px - cx) ** 2 + (py - cy) ** 2;
+                        if (dist < best) { best = dist; nearest = i; }
+                    }
+                    if (nearest !== targetIdx) {
+                        targetIdx = nearest;
+                        const order = items.map((_, i) => i);
+                        order.splice(idx, 1);
+                        order.splice(targetIdx, 0, idx);
+                        allCards.forEach((c, originalIdx) => {
+                            if (originalIdx === idx) return;
+                            const newSlot = order.indexOf(originalIdx);
+                            const tx = slots[newSlot].left - slots[originalIdx].left;
+                            const ty = slots[newSlot].top - slots[originalIdx].top;
+                            c.style.transform = `translate(${tx}px, ${ty}px)`;
+                        });
+                        if (ghost) {
+                            ghost.style.left = (slots[targetIdx].left + (slots[targetIdx].width - ghost.offsetWidth) / 2) + 'px';
+                            ghost.style.top = slots[targetIdx].top + 'px';
+                        }
+                    }
+                };
+
+                const startPress = (e) => {
                     longPressFired = false;
+                    dragMoved = false;
+                    targetIdx = idx;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    clearTimeout(pressTimer);
                     pressTimer = setTimeout(() => {
                         longPressFired = true;
+                        dragReady = true;
                         pressTimer = null;
-                        // Solo una card alla volta mostra il pulsante cancella.
-                        grid.querySelectorAll('.qcard.show-delete').forEach(c => c.classList.remove('show-delete'));
-                        card.classList.add('show-delete');
+                        card.classList.add('drag-ready');
+                        try { card.setPointerCapture(e.pointerId); } catch (err) {}
                     }, LONG_PRESS_MS);
+                    // 1,5 s fermo per fissare, 3 s fermo per togliere
+                    clearTimeout(pinTimer);
+                    const url = items[idx].url;
+                    pinTimer = setTimeout(() => {
+                        if (!card.isConnected) return;
+                        longPressFired = true;
+                        hapticFeedback(45);
+                        togglePinByUrl(url);
+                        const fresh = [...grid.querySelectorAll('.qcard')][loadRecentItems().findIndex(it => it.url === url)];
+                        if (fresh) {
+                            fresh.classList.add('pin-anim');
+                            setTimeout(() => fresh.classList.remove('pin-anim'), 350);
+                        }
+                    }, items[idx].pinned ? 3000 : 1500);
                 };
-                const cancelPress = () => {
+                const cancelPressTimer = () => {
                     if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+                    clearTimeout(pinTimer);
+                };
+                const endPress = (commit) => {
+                    cancelPressTimer();
+                    if (dragging) {
+                        const finalTarget = targetIdx;
+                        cleanupDragVisuals();
+                        if (commit && finalTarget !== idx) {
+                            const reordered = [...items];
+                            const [moved] = reordered.splice(idx, 1);
+                            reordered.splice(finalTarget, 0, moved);
+                            saveRecentItems(reordered);
+                            renderRecentHome();
+                        }
+                    } else if (dragReady) {
+                        card.classList.remove('drag-ready');
+                        dragReady = false;
+                    }
                 };
 
                 card.addEventListener('pointerdown', startPress);
-                card.addEventListener('pointerup', cancelPress);
-                card.addEventListener('pointerleave', cancelPress);
-                card.addEventListener('pointercancel', cancelPress);
+                card.addEventListener('pointermove', (e) => {
+                    if (!dragReady) {
+                        if (pressTimer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancelPressTimer();
+                        return;
+                    }
+                    e.preventDefault();
+                    updateDrag(e);
+                });
+                card.addEventListener('pointerup', () => endPress(true));
+                card.addEventListener('pointercancel', () => endPress(false));
                 card.addEventListener('contextmenu', (e) => e.preventDefault());
 
                 card.addEventListener('click', (e) => {
-                    if (e.target.closest('.qcard-delete') || e.target.closest('.qcard-pin')) return; // gestiti dai listener dedicati
-                    // Il click che segue naturalmente il rilascio dopo il tap prolungato non deve
-                    // riaprire/richiudere subito il pulsante appena comparso.
-                    if (longPressFired) { longPressFired = false; return; }
-                    if (card.classList.contains('show-delete')) {
-                        card.classList.remove('show-delete');
-                        return;
-                    }
+                    if (longPressFired || dragMoved) { longPressFired = false; dragMoved = false; return; }
                     openRecentItem(items[idx]);
-                });
-
-                card.querySelector('.qcard-delete').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    removeRecentItemFromHome(idx, items[idx]);
-                });
-
-                card.querySelector('.qcard-pin').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    togglePinRecentPlaylist(idx);
                 });
             });
 
             updateEmptyHomeState();
+                    applyHomeFilter();
         }
 
-        // Tap fuori da qualunque card/riga: chiude il pulsante cancella eventualmente
-        // aperto, senza eliminare nulla (comportamento richiesto: fuori = nessuna azione).
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.qcard')) {
-                document.querySelectorAll('.qcard.show-delete').forEach(c => c.classList.remove('show-delete'));
-            }
-            if (!e.target.closest('.home-track-row')) {
-                document.querySelectorAll('.home-track-row.show-delete').forEach(c => c.classList.remove('show-delete'));
-            }
-        });
-
-        // Rimuove una voce dai "Recenti" mostrati in home (usata dal tap prolungato + X).
-        // Se la voce è una playlist, ripulisce anche l'elenco interno usato per
-        // l'auto-refresh in sordina (vedi autoRefreshStalePlaylists), così non resta a
-        // scandire una playlist che l'utente ha esplicitamente rimosso dai Recenti.
         function removeRecentItemFromHome(idx, item) {
             let items = loadRecentItems();
             items.splice(idx, 1);
@@ -6146,24 +6336,48 @@
 
         // Home/playlist copiate da Sbixify APK, adattate ai dati locali.
         document.getElementById('resultsPlayBtn')?.addEventListener('click',()=>{ if(appState.tracks.length){hapticFeedback();loadTrack(0);} });
-        document.querySelectorAll('.home-pill').forEach(pill=>pill.addEventListener('click',()=>{
-            document.querySelectorAll('.home-pill').forEach(x=>x.classList.remove('active')); pill.classList.add('active');
-            const home=document.getElementById('homeView'), header=document.getElementById('homeHeader');
-            if(pill.dataset.target==='addFolder'){ document.getElementById('addFolderBtn')?.click(); return; }
-            if(pill.dataset.target==='recentGrid'){ home.scrollTo({top:0,behavior:'smooth'}); return; }
-            const el=document.getElementById(pill.dataset.target); if(!el||el.classList.contains('hidden'))return;
-            const top=el.getBoundingClientRect().top-home.getBoundingClientRect().top+home.scrollTop-(header?header.getBoundingClientRect().height:0)-8;
-            home.scrollTo({top:Math.max(0,top),behavior:'smooth'});
-        }));
-        (function(){
-            const home=document.getElementById('homeView'),header=document.getElementById('homeHeader'); if(!home)return; let ticking=false;
-            home.addEventListener('scroll',()=>{ if(ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;
-                const pills=Array.from(document.querySelectorAll('.home-pill')).filter(p=>p.dataset.target!=='addFolder');
-                const line=home.getBoundingClientRect().top+(header?header.getBoundingClientRect().height:0)+24; let current=pills[0];
-                pills.forEach(pill=>{const el=document.getElementById(pill.dataset.target);if(el&&!el.classList.contains('hidden')&&el.getBoundingClientRect().top<=line)current=pill;});
-                document.querySelectorAll('.home-pill').forEach(x=>x.classList.toggle('active',x===current));
-            });},{passive:true});
+        (function homePillSpy() {
+            const home = document.getElementById('homeView');
+            const header = document.getElementById('homeHeader');
+            if (!home) return;
+            let ticking = false;
+            window.__pillProgrammatic = false;
+            // Dopo un tocco su una pillola lo spy resta fermo finché non scorri tu a mano.
+            const userScroll = e => { if (!e.target.closest('.home-pill')) window.__pillProgrammatic = false; };
+            home.addEventListener('touchstart', userScroll, { passive: true });
+            home.addEventListener('wheel', userScroll, { passive: true });
+            home.addEventListener('scroll', () => {
+                if (ticking) return; ticking = true;
+                requestAnimationFrame(() => {
+                    ticking = false;
+                    if (window.__pillProgrammatic) return;
+                    const pills = Array.from(document.querySelectorAll('.home-pill')).filter(p => p.dataset.target !== 'addFolder');
+                    const line = home.getBoundingClientRect().top + (header ? header.getBoundingClientRect().height : 0) + 24;
+                    let current = pills[0];
+                    pills.forEach(pill => {
+                        const el = document.getElementById(pill.dataset.target);
+                        if (el && !el.classList.contains('hidden') && el.getBoundingClientRect().top <= line) current = pill;
+                    });
+                    pills.forEach(x => x.classList.toggle('active', x === current));
+                });
+            }, { passive: true });
         })();
+        document.querySelectorAll('.home-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                if (pill.dataset.target === 'addFolder') { document.getElementById('addFolderBtn')?.click(); return; }
+                document.querySelectorAll('.home-pill').forEach(x => x.classList.remove('active'));
+                pill.classList.add('active');
+                window.__pillProgrammatic = true;
+                const home = document.getElementById('homeView');
+                const header = document.getElementById('homeHeader');
+                if (pill.dataset.target === 'top' || pill.dataset.target === 'recentGrid') { home.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+                const el = document.getElementById(pill.dataset.target);
+                if (!el || el.classList.contains('hidden')) return;
+                const top = el.getBoundingClientRect().top - home.getBoundingClientRect().top + home.scrollTop
+                    - (header ? header.getBoundingClientRect().height : 0) - 8;
+                home.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+            });
+        });
         document.getElementById('homeSleepTimerBtn')?.addEventListener('click',()=>{
             const steps=[0,30,60,90], cur=sleepTimerHandle?sleepTimerMinutes:0, idx=steps.indexOf(cur), mins=idx>=0?steps[(idx+1)%steps.length]:0;
             const face=document.querySelector('#homeSleepTimerBtn .sleep-timer-face');
@@ -6172,10 +6386,7 @@
         });
         (function(){
             const input=document.getElementById('searchInput'); if(!input)return;
-            const apply=()=>{ const q=input.value.trim().toLowerCase();
-                document.querySelectorAll('#recentGrid .qcard, #recentTracksCol .home-track-row').forEach(el=>{ el.style.display=!q||el.textContent.toLowerCase().includes(q)?'':'none'; });
-            };
-            input.addEventListener('input',apply);
+            input.addEventListener('input',applyHomeFilter);
             document.getElementById('searchTriggerBtn')?.addEventListener('click',()=>input.focus());
         })();
     </script>

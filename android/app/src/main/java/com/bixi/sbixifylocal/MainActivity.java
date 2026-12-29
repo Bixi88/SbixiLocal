@@ -49,6 +49,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MediaControlsPlugin.class);
         registerPlugin(AppReadyPlugin.class);
         super.onCreate(savedInstanceState);
+        android.webkit.WebView wv = getBridge().getWebView();
+        wv.setHapticFeedbackEnabled(false);
+        wv.setLongClickable(false);
+        wv.setOnLongClickListener(v -> true);
         applyFullscreen();
         requestHighRefreshRate();
 
@@ -99,19 +103,13 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    // Schermo intero vero: nasconde la barra di stato (l'orologio/notifiche in alto),
-    // non solo evita che i contenuti ci finiscano sotto. Uno swipe dal bordo la fa
-    // ricomparire un istante (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE) invece di doverla
-    // richiamare da un menu: è il comportamento "immersive" standard di Android.
+    // Barra di stato trasparente come Sbixify APK: visibile, contenuti sotto.
     private void applyFullscreen() {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (controller != null) {
-            controller.hide(WindowInsetsCompat.Type.statusBars());
-            controller.setSystemBarsBehavior(
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        }
+        if (controller != null) controller.setAppearanceLightStatusBars(false);
     }
 
     // Senza questo, la barra di stato ricompariva e restava visibile ogni volta che
