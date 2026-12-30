@@ -26,6 +26,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import androidx.core.view.WindowCompat
 
 // Fa da ponte fra lo stato di riproduzione (gestito in JavaScript, dentro la WebView) e
 // una vera notifica media Android con MediaSession: senza questo, a schermo spento
@@ -79,6 +80,18 @@ class MediaControlsPlugin : Plugin() {
     // BECOMING_NOISY, altrimenti la musica passerebbe all'altoparlante del telefono. Qui si
     // manda "pause" alla pagina, che mette in pausa solo se sta davvero suonando.
     private var noisyReceiver: BroadcastReceiver? = null
+
+    @PluginMethod
+    fun setStatusBarLightIcons(call: PluginCall) {
+        val light = call.getBoolean("light", false) ?: false
+        activity?.runOnUiThread {
+            try {
+                val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                controller.isAppearanceLightStatusBars = light
+            } catch (e: Exception) {}
+        }
+        call.resolve()
+    }
 
     override fun load() {
         instance = this
