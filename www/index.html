@@ -2445,6 +2445,15 @@
             const bgImg = document.getElementById('immersiveBgImg');
             if (bgImg) bgImg.src = url;
         }
+        function applyStatusBarContrast() {
+            const sheet = document.getElementById('nowPlayingSheet');
+            const light = !!(sheet?.classList.contains('expanded') && (window.__sbxTopLum || 0) > 170);
+            window.Capacitor?.Plugins?.MediaControls?.setStatusBarLightIcons({ light });
+        }
+        window.__sbxApplyBars = applyStatusBarContrast;
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) applyStatusBarContrast(); });
+        window.addEventListener('focus', applyStatusBarContrast);
+        window.addEventListener('pageshow', applyStatusBarContrast);
         function updateStatusBarForArtwork(url) {
             const img = new Image();
             img.onload = () => {
@@ -2454,7 +2463,7 @@
                     ctx.drawImage(img, 0, 0, img.naturalWidth, Math.max(1, img.naturalHeight * 0.12), 0, 0, 32, 8);
                     const d = ctx.getImageData(0, 0, 32, 8).data; let lum = 0, n = 0;
                     for (let i = 0; i < d.length; i += 4) { lum += 0.2126*d[i] + 0.7152*d[i+1] + 0.0722*d[i+2]; n++; }
-                    window.Capacitor?.Plugins?.MediaControls?.setStatusBarLightIcons({ light: (lum / Math.max(1,n)) > 170 });
+                    window.__sbxTopLum = lum / Math.max(1,n); window.__sbxApplyBars?.();
                 } catch (e) {}
             };
             img.src = url;
@@ -2928,7 +2937,7 @@
             try {
                 const art = await SbixiFolderAccess.getArtwork(track.id, size);
                 if (art && typeof art.data === 'string') {
-                    return art.data ? { blob: new Blob([base64ToBytes(art.data)], { type: 'image/jpeg' }), mimeType: 'image/jpeg' } : null;
+                    if (art.data) return { blob: new Blob([base64ToBytes(art.data)], { type: 'image/jpeg' }), mimeType: 'image/jpeg' };
                 }
             } catch (err) { /* metodo nativo non disponibile: lettura dal file */ }
             const filename = track.path || track.title || '';
@@ -2999,13 +3008,13 @@
                     let url = null;
                     if (found) url = (await makeListThumbUrl(found.blob)) || URL.createObjectURL(found.blob);
                     const res = { url, blob: null, mimeType: found ? found.mimeType : null };
-                    localThumbCache.set(track.id, res);
+                    if (res.url) localThumbCache.set(track.id, res);
                     return res;
                 }
                 const res = found
                     ? { url: URL.createObjectURL(found.blob), blob: found.blob, mimeType: found.mimeType }
                     : { url: null, blob: null, mimeType: null };
-                localArtworkCache.set(track.id, res);
+                if (res.url) localArtworkCache.set(track.id, res);
                 return res;
             };
             const promise = (thumb ? queueArtworkTask(work) : work()).finally(() => artworkInflight.delete(key));
@@ -3216,6 +3225,7 @@
                 if (!handled && nowPlayingSheet.classList.contains('expanded')) {
                     nowPlayingSheet.classList.remove('expanded');
                     nowPlayingSheet.style.transform = '';
+                    applyStatusBarContrast();
                     handled = true;
                 }
                 const apiModal = document.getElementById('apiModal');
@@ -3505,6 +3515,7 @@
             nowPlayingSheet.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
             nowPlayingSheet.classList.add('expanded');
             nowPlayingSheet.style.transform = '';
+            applyStatusBarContrast();
             // La History API è gestita in modo indipendente dall'animazione: se lo stato "sheet"
             // è già in cima allo stack non lo duplichiamo, per evitare che tap ravvicinati
             // desincronizzino pushState/back e blocchino il gesto successivo.
@@ -3542,9 +3553,11 @@
             // errore il popup "tocca di nuovo per uscire".
             if (window.history.state && window.history.state.page === 'sheet') {
                 window.history.back();
+                setTimeout(applyStatusBarContrast, 60);
             } else {
                 nowPlayingSheet.classList.remove('expanded');
                 nowPlayingSheet.style.transform = '';
+                applyStatusBarContrast();
             }
         }
 
@@ -5277,6 +5290,7 @@
             const slider = document.getElementById('viewsSlider');
             if (!slider) return;
             slider.classList.remove('showing-results');
+            applyStatusBarContrast();
             // Tornando alle playlist si esce dal riordino (e l'ordine viene salvato subito).
             if (reorderMode) setReorderMode(false);
         }
