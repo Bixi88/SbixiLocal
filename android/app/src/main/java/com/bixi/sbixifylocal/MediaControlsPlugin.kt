@@ -86,8 +86,15 @@ class MediaControlsPlugin : Plugin() {
         val light = call.getBoolean("light", false) ?: false
         activity?.runOnUiThread {
             try {
-                val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-                controller.isAppearanceLightStatusBars = light
+                val decor = activity.window.decorView
+                decor.post {
+                    val controller = WindowCompat.getInsetsController(activity.window, decor)
+                    controller.isAppearanceLightStatusBars = light
+                    var flags = decor.systemUiVisibility
+                    flags = if (light) flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                            else flags and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                    decor.systemUiVisibility = flags
+                }
             } catch (e: Exception) {}
         }
         call.resolve()
