@@ -2447,7 +2447,7 @@
         }
         function applyStatusBarContrast() {
             const sheet = document.getElementById('nowPlayingSheet');
-            const light = !!(sheet?.classList.contains('expanded') && (window.__sbxTopLum || 0) > 140);
+            const light = !!(window.__sbxSheetOpen && (window.__sbxTopLum || 0) > 125);
             window.Capacitor?.Plugins?.MediaControls?.setStatusBarLightIcons({ light });
         }
         window.__sbxApplyBars = applyStatusBarContrast;
@@ -2460,7 +2460,7 @@
                 try {
                     const c = document.createElement('canvas'); c.width = 32; c.height = 8;
                     const ctx = c.getContext('2d', { willReadFrequently: true });
-                    ctx.drawImage(img, 0, 0, img.naturalWidth, Math.max(1, img.naturalHeight * 0.12), 0, 0, 32, 8);
+                    ctx.drawImage(img, 0, 0, img.naturalWidth, Math.max(1, img.naturalHeight * 0.06), 0, 0, 32, 8);
                     const d = ctx.getImageData(0, 0, 32, 8).data; let lum = 0, n = 0;
                     for (let i = 0; i < d.length; i += 4) { lum += 0.2126*d[i] + 0.7152*d[i+1] + 0.0722*d[i+2]; n++; }
                     window.__sbxTopLum = lum / Math.max(1,n); window.__sbxApplyBars?.();
@@ -3223,7 +3223,7 @@
                 }
                 // Modal "Correggi canzone": stessa priorità del timer, stesso motivo (può
                 if (!handled && nowPlayingSheet.classList.contains('expanded')) {
-                    nowPlayingSheet.classList.remove('expanded');
+                    nowPlayingSheet.classList.remove('expanded'); window.__sbxSheetOpen = false;
                     nowPlayingSheet.style.transform = '';
                     applyStatusBarContrast();
                     handled = true;
@@ -3513,9 +3513,9 @@
             // Forza il browser a registrare la posizione di partenza prima di animare.
             void nowPlayingSheet.offsetHeight;
             nowPlayingSheet.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
-            nowPlayingSheet.classList.add('expanded');
+            nowPlayingSheet.classList.add('expanded'); window.__sbxSheetOpen = true;
             nowPlayingSheet.style.transform = '';
-            applyStatusBarContrast(); setTimeout(applyStatusBarContrast, 420);
+            applyStatusBarContrast();
             // La History API è gestita in modo indipendente dall'animazione: se lo stato "sheet"
             // è già in cima allo stack non lo duplichiamo, per evitare che tap ravvicinati
             // desincronizzino pushState/back e blocchino il gesto successivo.
@@ -3539,7 +3539,7 @@
             });
         }
 
-        function closeNowPlayingSheet() {
+        function closeNowPlayingSheet() { window.__sbxSheetOpen = false; applyStatusBarContrast();
             const startPercent = getSheetCurrentPercentY();
             nowPlayingSheet.style.transition = 'none';
             nowPlayingSheet.style.transform = `translate3d(0, ${startPercent}%, 0)`;
