@@ -1929,15 +1929,6 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="search-pill" id="searchContainer">
-                            <button id="searchTriggerBtn" class="mag-btn" title="Cerca"><i class="fa-solid fa-magnifying-glass"></i></button>
-                            <input type="search" id="searchInput" placeholder="Cerca nelle tue playlist" autocomplete="off" autocorrect="off" spellcheck="false">
-                        </div>
-                        <div class="home-pills" id="homePills">
-                            <button class="home-pill active" data-target="recentGrid">Playlist</button>
-                            <button class="home-pill" data-target="recentTracksSection">Recenti</button>
-                            <button class="home-pill" data-target="addFolder">Cartelle</button>
-                        </div>
                     </div>
                     <div class="quick-eyebrow">Playlist</div>
                     <div id="recentGrid" class="quick-grid hidden"></div>
@@ -5877,39 +5868,30 @@
             window.addEventListener('pagehide', flushCustomOrderSave);
         }
 
-        function scrollActiveTrackRowIntoView(row) {
+        function scrollActiveTrackRowIntoView(row, smooth = false) {
             const container = document.getElementById('resultsView');
             if (!container || !row) return;
-
-            const containerRect = container.getBoundingClientRect();
-            const rowRect = row.getBoundingClientRect();
-
-            // Il mini player è "fixed" e galleggia sopra il fondo della lista: la porzione
-            // di lista sotto di lui è tecnicamente nel DOM ma visivamente coperta. La
-            // trattiamo come non-visibile ai fini di questo controllo.
-            const miniPlayerEl = document.getElementById('miniPlayer');
-            const coveredBottom = (miniPlayerEl && miniPlayerEl.classList.contains('visible'))
-                ? miniPlayerEl.getBoundingClientRect().height + 24
-                : 0;
-
-            const visibleTop = containerRect.top;
-            const visibleBottom = containerRect.bottom - coveredBottom;
-
-            const isHiddenAbove = rowRect.top < visibleTop;
-            const isHiddenBelow = rowRect.bottom > visibleBottom;
-            if (!isHiddenAbove && !isHiddenBelow) return; // già ben visibile, non tocchiamo nulla
-
-            // Altezza di "un giro" di riga (riga + spaziatura verso la precedente), per
-            // sapere quanto spazio lasciare sopra per far diventare questa la seconda
-            // riga dall'alto. Se è la prima riga della lista, niente sorella sopra: si
-            // scrolla semplicemente in cima.
-            const prevRow = row.previousElementSibling;
-            const rowStep = prevRow ? (rowRect.top - prevRow.getBoundingClientRect().top) : rowRect.height;
-
-            const rowTopInScroll = rowRect.top - containerRect.top + container.scrollTop;
-            const targetScrollTop = Math.max(0, rowTopInScroll - rowStep);
-
-            container.scrollTop = targetScrollTop; // istantaneo: la lista è ancora fuori schermo mentre si posiziona
+            const doScroll = (behavior) => {
+                const containerRect = container.getBoundingClientRect();
+                const rowRect = row.getBoundingClientRect();
+                const header = container.querySelector('.results-header');
+                const headerBottom = header ? header.getBoundingClientRect().bottom : containerRect.top;
+                const miniPlayerEl = document.getElementById('miniPlayer');
+                const coveredBottom = (miniPlayerEl && miniPlayerEl.classList.contains('visible'))
+                    ? miniPlayerEl.getBoundingClientRect().height + 24 : 0;
+                const visibleTop = Math.max(containerRect.top, headerBottom);
+                const visibleBottom = containerRect.bottom - coveredBottom;
+                if (rowRect.top >= visibleTop && rowRect.bottom <= visibleBottom) return;
+                const prevRow = row.previousElementSibling;
+                const rowStep = prevRow ? (rowRect.top - prevRow.getBoundingClientRect().top) : rowRect.height;
+                const rowTopInScroll = rowRect.top - containerRect.top + container.scrollTop;
+                const target = Math.max(0, rowTopInScroll - (visibleTop - containerRect.top) - rowStep);
+                container.scrollTo({ top: target, behavior });
+            };
+            doScroll(smooth ? 'smooth' : 'auto');
+            // content-visibility puo' correggere le altezze dopo il primo salto: ricontrolla.
+            requestAnimationFrame(() => doScroll('auto'));
+            setTimeout(() => doScroll('auto'), smooth ? 420 : 80);
         }
 
         async function loadTrack(index, sourceTracks = appState.tracks) {
@@ -6033,6 +6015,7 @@
             checkAndApplyMarquee();
 
             if (isBrowsingListPlaying) {
+                ensureTracklistRendered();
                 const newRow = document.getElementById(`track-row-${index}`);
                 if (newRow) {
                     const newText = newRow.querySelector('p.text-sm');
@@ -6046,7 +6029,7 @@
                     // playlist, il brano attivo è comunque già evidenziato correttamente.
                     const viewsSlider = document.getElementById('viewsSlider');
                     if (viewsSlider && viewsSlider.classList.contains('showing-results')) {
-                        scrollActiveTrackRowIntoView(newRow);
+                        scrollActiveTrackRowIntoView(newRow, true);
                     }
                 }
             }
@@ -6414,59 +6397,12 @@
 
         // Home/playlist copiate da Sbixify APK, adattate ai dati locali.
         document.getElementById('resultsPlayBtn')?.addEventListener('click',()=>{ if(appState.tracks.length){hapticFeedback();loadTrack(0);} });
-        (function homePillSpy() {
-            const home = document.getElementById('homeView');
-            const header = document.getElementById('homeHeader');
-            if (!home) return;
-            let ticking = false;
-            window.__pillProgrammatic = false;
-            // Dopo un tocco su una pillola lo spy resta fermo finché non scorri tu a mano.
-            const userScroll = e => { if (!e.target.closest('.home-pill')) window.__pillProgrammatic = false; };
-            home.addEventListener('touchstart', userScroll, { passive: true });
-            home.addEventListener('wheel', userScroll, { passive: true });
-            home.addEventListener('scroll', () => {
-                if (ticking) return; ticking = true;
-                requestAnimationFrame(() => {
-                    ticking = false;
-                    if (window.__pillProgrammatic) return;
-                    const pills = Array.from(document.querySelectorAll('.home-pill')).filter(p => p.dataset.target !== 'addFolder');
-                    const line = home.getBoundingClientRect().top + (header ? header.getBoundingClientRect().height : 0) + 24;
-                    let current = pills[0];
-                    pills.forEach(pill => {
-                        const el = document.getElementById(pill.dataset.target);
-                        if (el && !el.classList.contains('hidden') && el.getBoundingClientRect().top <= line) current = pill;
-                    });
-                    pills.forEach(x => x.classList.toggle('active', x === current));
-                });
-            }, { passive: true });
-        })();
-        document.querySelectorAll('.home-pill').forEach(pill => {
-            pill.addEventListener('click', () => {
-                if (pill.dataset.target === 'addFolder') { document.getElementById('addFolderBtn')?.click(); return; }
-                document.querySelectorAll('.home-pill').forEach(x => x.classList.remove('active'));
-                pill.classList.add('active');
-                window.__pillProgrammatic = true;
-                const home = document.getElementById('homeView');
-                const header = document.getElementById('homeHeader');
-                if (pill.dataset.target === 'top' || pill.dataset.target === 'recentGrid') { home.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-                const el = document.getElementById(pill.dataset.target);
-                if (!el || el.classList.contains('hidden')) return;
-                const top = el.getBoundingClientRect().top - home.getBoundingClientRect().top + home.scrollTop
-                    - (header ? header.getBoundingClientRect().height : 0) - 8;
-                home.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-            });
-        });
         document.getElementById('homeSleepTimerBtn')?.addEventListener('click',()=>{
             const steps=[0,30,60,90], cur=sleepTimerHandle?sleepTimerMinutes:0, idx=steps.indexOf(cur), mins=idx>=0?steps[(idx+1)%steps.length]:0;
             const face=document.querySelector('#homeSleepTimerBtn .sleep-timer-face');
             face?.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.55)',opacity:0,offset:.45},{transform:'scale(1.12)',opacity:1,offset:.75},{transform:'scale(1)',opacity:1}],{duration:320,easing:'cubic-bezier(.34,1.56,.64,1)'});
             setTimeout(()=>{ if(mins)setSleepTimer(mins);else cancelSleepTimer(); },140);
         });
-        (function(){
-            const input=document.getElementById('searchInput'); if(!input)return;
-            input.addEventListener('input',applyHomeFilter);
-            document.getElementById('searchTriggerBtn')?.addEventListener('click',()=>input.focus());
-        })();
     </script>
 </body>
 </html>
