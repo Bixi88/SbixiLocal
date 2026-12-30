@@ -81,23 +81,41 @@ class MediaControlsPlugin : Plugin() {
     // manda "pause" alla pagina, che mette in pausa solo se sta davvero suonando.
     private var noisyReceiver: BroadcastReceiver? = null
 
+    // Colore icone richiesto dalla pagina (true = icone nere). Resta memorizzato e viene
+    // ripristinato a ogni ridisegno se il sistema o Capacitor lo cambiano.
+    private var wantDarkIcons = false
+    private var barsGuardInstalled = false
+
+    private fun enforceStatusBarIcons() {
+        val act = activity ?: return
+        val controller = WindowCompat.getInsetsController(act.window, act.window.decorView)
+        if (controller.isAppearanceLightStatusBars != wantDarkIcons) {
+            controller.isAppearanceLightStatusBars = wantDarkIcons
+        }
+    }
+
     @PluginMethod
     fun setStatusBarLightIcons(call: PluginCall) {
         val light = call.getBoolean("light", false) ?: false
         activity?.runOnUiThread {
-            try {
-                val decor = activity.window.decorView
-                decor.post {
-                    val controller = WindowCompat.getInsetsController(activity.window, decor)
-                    controller.isAppearanceLightStatusBars = light
-                    var flags = decor.systemUiVisibility
-                    flags = if (light) flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                            else flags and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-                    decor.systemUiVisibility = flags
+            wantDarkIcons = light
+            val decor = activity.window.decorView
+            if (!barsGuardInstalled) {
+                barsGuardInstalled = true
+                decor.viewTreeObserver.addOnPreDrawListener {
+                    enforceStatusBarIcons()
+                    true
                 }
-            } catch (e: Exception) {}
+            }
+            enforceStatusBarIcons()
+            decor.invalidate()
         }
         call.resolve()
+    }
+
+    override fun handleOnResume() {
+        super.handleOnResume()
+        activity?.runOnUiThread { enforceStatusBarIcons() }
     }
 
     override fun load() {

@@ -1891,6 +1891,7 @@
         .track-row-enter { animation-duration:.24s; }
         #resultsPlayBtn i { width:auto; }  /* Font Awesome 7 usa icone a larghezza fissa */
         html.immersive #immersiveBg::before { content:''; position:absolute; top:0; left:0; right:0; height:calc(env(safe-area-inset-top, 0px) + 72px); z-index:2; pointer-events:none; background:linear-gradient(to bottom, rgba(0,0,0,.38), rgba(0,0,0,0)); }
+        html.immersive.sbx-light-top #immersiveBg::before { display:none; }  /* copertina chiara: niente velo scuro dietro le icone */
     </style>
 </head>
 <body class="flex flex-col justify-between hidden py-4 box-border h-full app-body-bg relative">
@@ -2447,16 +2448,23 @@
         }
         function applyStatusBarContrast() {
             const sheet = document.getElementById('nowPlayingSheet');
-            const light = !!(window.__sbxSheetOpen && (window.__sbxTopLum || 0) > 125);
+            // Stato letto dal DOM: vale per qualsiasi modo di aprire o chiudere la Now Playing.
+            const light = !!(sheet && sheet.classList.contains('expanded') && (window.__sbxTopLum || 0) > 125);
+            document.documentElement.classList.toggle('sbx-light-top', (window.__sbxTopLum || 0) > 125);
             window.Capacitor?.Plugins?.MediaControls?.setStatusBarLightIcons({ light });
         }
         window.__sbxApplyBars = applyStatusBarContrast;
+        const sbxSheetEl = document.getElementById('nowPlayingSheet');
+        if (sbxSheetEl) new MutationObserver(applyStatusBarContrast).observe(sbxSheetEl, { attributes: true, attributeFilter: ['class'] });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) applyStatusBarContrast(); });
         window.addEventListener('focus', applyStatusBarContrast);
         window.addEventListener('pageshow', applyStatusBarContrast);
+        let sbxLumRequest = 0;
         function updateStatusBarForArtwork(url) {
+            const request = ++sbxLumRequest; // ignora le copertine arrivate in ritardo
             const img = new Image();
             img.onload = () => {
+                if (request !== sbxLumRequest) return;
                 try {
                     const c = document.createElement('canvas'); c.width = 32; c.height = 8;
                     const ctx = c.getContext('2d', { willReadFrequently: true });
