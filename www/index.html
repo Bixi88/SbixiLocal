@@ -2460,7 +2460,9 @@
         window.addEventListener('focus', applyStatusBarContrast);
         window.addEventListener('pageshow', applyStatusBarContrast);
         let sbxLumRequest = 0;
+        let latestArtworkUrl = "";
         function updateStatusBarForArtwork(url) {
+            latestArtworkUrl = url;
             const request = ++sbxLumRequest; // ignora le copertine arrivate in ritardo
             const img = new Image();
             img.onload = () => {
@@ -2481,6 +2483,7 @@
             if (!url) return;
             applyImmersiveArtwork(url);
             extractDominantDarkColor(url, (r, g, b, vr, vg, vb, isGreyscale) => {
+                if (url !== latestArtworkUrl) return;
                 // Fallback se l'estrazione fallisce (CORS, immagine non ancora pronta, ecc.).
                 if (r == null) { r = 11; g = 11; b = 14; vr = 76; vg = 76; vb = 86; isGreyscale = false; }
                 const root = document.documentElement.style;
@@ -2892,7 +2895,6 @@
         const ARTWORK_READ_CAP = 3 * 1024 * 1024;
         const FLAC_FIRST_READ = 256 * 1024;
         const ARTWORK_MAX_PARALLEL = 2;
-        const LIST_THUMB_SIZE = 128;
         const localThumbCache = new Map();   // uri -> { url } miniatura per la lista (url null se non c'è)
         const artworkInflight = new Map();   // chiave -> Promise: evita letture doppie dello stesso file
         const artworkWaiting = [];           // pila di lavori in attesa (l'ultimo arrivato parte per primo)
@@ -2941,6 +2943,34 @@
         // Legge dal file solo quello che serve. Ritorna { blob, mimeType } oppure null.
         // Usa track.path (nome file originale, con estensione) per capire il formato:
         // track.title ne è già privo (vedi titleFromFilename).
+        const fileVersions = new Map();
+        const artGeneration = new Map();
+        const artFailures = new Map();
+        const staleArtUrls = [];
+        function dropArtworkCache(uri) {
+            [localArtworkCache, localThumbCache].forEach(cache => {
+                const old = cache.get(uri);
+                if (old && old.url) staleArtUrls.push(old.url);
+                cache.delete(uri);
+            });
+            artFailures.delete(uri);
+            artGeneration.set(uri, (artGeneration.get(uri) || 0) + 1);
+            if (staleArtUrls.length) setTimeout(() => staleArtUrls.splice(0).forEach(u => URL.revokeObjectURL(u)), 15000);
+        }
+        async function normalizeCover(blob, size) {
+            let bmp = null;
+            try {
+                bmp = await createImageBitmap(blob);
+                const side = Math.min(bmp.width, bmp.height);
+                if (!side) return null;
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = Math.min(size, side);
+                canvas.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+                const out = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+                return out ? { blob: out, mimeType: 'image/jpeg' } : null;
+            } catch (err) { return null; }
+            finally { if (bmp && bmp.close) bmp.close(); }
+        }
         async function readCoverBlobFromFile(track, size) {
             try {
                 const art = await SbixiFolderAccess.getArtwork(track.id, size);
@@ -3041,15 +3071,27 @@
         // Applica copertina (e, se ricavabile, titolo/artista migliori) a sheetImg/miniImg.
         // Copertina incorporata (mp3/flac) -> altrimenti icona generica.
         // forList = true per le righe della lista: miniatura piccola e lettura in coda.
+        let playerArtRequest = 0;
         async function displayLocalArtwork(sheetImg, miniImg, track, forList) {
-            const cover = await getEmbeddedCoverForTrack(track, forList ? { thumb: true } : undefined);
+            const apply = (url) => {
+                if (sheetImg) sheetImg.src = url;
+                if (miniImg) miniImg.src = url;
+            };
+            if (forList) {
+                const cover = await getEmbeddedCoverForTrack(track, { thumb: true });
+                apply(cover.url || FALLBACK_ARTWORK);
+                return cover.url || FALLBACK_ARTWORK;
+            }
+            const request = ++playerArtRequest;
+            // se la lettura e' lenta si mostra il segnaposto, non la copertina del brano precedente
+            const slow = setTimeout(() => { if (request === playerArtRequest) apply(FALLBACK_ARTWORK); }, 150);
+            const cover = await getEmbeddedCoverForTrack(track);
+            clearTimeout(slow);
             const finalUrl = cover.url || FALLBACK_ARTWORK;
-            if (sheetImg) sheetImg.src = finalUrl;
-            if (miniImg) miniImg.src = finalUrl;
+            if (request === playerArtRequest) apply(finalUrl);
             return finalUrl;
         }
 
-        // --- GESTIONE ERRORI DEL PLAYER (file non leggibile, permesso cartella revocato...) ---
         let playerErrorStreak = 0; // contatore errori consecutivi, per evitare loop infiniti
 
         function onPlayerError(event) {
@@ -4068,6 +4110,13 @@
 
         function tracksFromFolderResult(folder) {
             if (!folder || !Array.isArray(folder.files)) return [];
+            folder.files.forEach(f => {
+                const version = (f.modified || 0) + ':' + (f.size || 0);
+                const previous = fileVersions.get(f.uri);
+                if (previous !== undefined && previous !== version) dropArtworkCache(f.uri);
+                fileVersions.set(f.uri, version);
+                if (durationCache[f.uri] && durationCache[f.uri].v !== version) delete durationCache[f.uri];
+            });
             return folder.files.map(f => ({
                 id: f.uri,
                 title: titleFromFilename(f.name),
@@ -4125,35 +4174,33 @@
         // Raccoglie fino a "limit" copertine diverse trovate nella cartella (max 50
         // brani controllati, per non dover leggere librerie enormi). Nessuna chiamata
         // online: solo lettura locale dei file già elencati.
+        // Legge senza tenere in memoria decine di immagini grandi. "failed" distingue
+        // una cartella senza copertine da una che non si e' riusciti a leggere.
         async function findCoversInFolder(tracks, limit) {
-            const candidates = tracks.slice(0, 50);
             const covers = [];
-            for (const t of candidates) {
-                const cover = await getEmbeddedCoverForTrack(t);
-                if (cover.url) {
-                    covers.push(cover.url);
-                    if (covers.length >= limit) break;
-                }
+            covers.failed = false;
+            for (const t of tracks.slice(0, 50)) {
+                try {
+                    const found = await queueArtworkTask(() => readCoverBlobFromFile(t, 240));
+                    if (found) covers.push(found.blob);
+                } catch (err) { covers.failed = true; }
+                if (covers.length >= limit) break;
             }
             return covers;
         }
 
-        // Sceglie la copertina da usare come icona della playlist, A ROTAZIONE fra
-        // quelle trovate (non sempre la prima): ogni volta che questa funzione viene
-        // richiamata per la stessa playlist (refresh manuale, o riapertura dell'app -
-        // vedi foldersCoverAttempted, che si azzera a ogni avvio) sceglie quella
-        // successiva nell'elenco, tornando alla prima dopo l'ultima. Ritorna già
-        // ridimensionata, pronta per essere salvata. null se non ne trova nessuna.
         async function pickPlaylistCoverArt(key, tracks) {
             const covers = await findCoversInFolder(tracks, 10);
-            if (covers.length === 0) return null;
+            if (covers.length === 0) return covers.failed ? null : { url: null, rotation: 0 };
 
             const items = loadRecentItems();
             const idx = items.findIndex(it => it.url === key);
             const rotation = idx !== -1 ? (items[idx].artworkRotation || 0) + 1 : 0;
             const picked = covers[rotation % covers.length];
 
-            const smallUrl = await downscaleImageForStorage(picked, 200);
+            const pickedUrl = URL.createObjectURL(picked);
+            const smallUrl = await downscaleImageForStorage(pickedUrl, 200);
+            URL.revokeObjectURL(pickedUrl);
             if (!smallUrl) return null;
             return { url: smallUrl, rotation };
         }
@@ -4167,7 +4214,7 @@
             foldersCoverAttempted.add(key);
 
             const result = await pickPlaylistCoverArt(key, tracks);
-            if (!result) return;
+            if (!result || (!result.url && !force)) return;
 
             const items = loadRecentItems();
             const idx = items.findIndex(it => it.url === key);
@@ -4188,7 +4235,7 @@
                 // PRIMA di rileggere, così l'ordine personalizzato appena modificato viene riapplicato.
                 if (reorderMode) setReorderMode(false);
                 flushCustomOrderSave();
-                if (isRefresh) (folder.files || []).forEach(f => { delete durationCache[f.uri]; });
+                if (isRefresh) (folder.files || []).forEach(f => { delete durationCache[f.uri]; dropArtworkCache(f.uri); });
                 const tracks = applyCustomOrder(tracksFromFolderResult(folder), 'folder:' + uri);
                 appState.tracks = tracks;
                 appState.currentIndex = -1;
@@ -4467,7 +4514,7 @@
                 SbixiFolderAccess.listFolder(uri).then((folder) => {
                     return pickPlaylistCoverArt(it.url, tracksFromFolderResult(folder));
                 }).then((result) => {
-                    if (!result) return;
+                    if (!result || !result.url) return;
                     const current = loadRecentItems();
                     const idx = current.findIndex(x => x.url === it.url);
                     if (idx !== -1 && !current[idx].artwork) {
@@ -4526,12 +4573,12 @@
             const items = loadRecentItems();
             renderSettingsPlaylists();
             if (items.length === 0) {
-                backfillMissingFolderCovers(items);
                 grid.classList.add('hidden');
                 grid.innerHTML = '';
                 updateEmptyHomeState();
                 return;
             }
+            backfillMissingFolderCovers(items);
 
             grid.classList.remove('hidden');
             grid.innerHTML = items.map((it, i) => `
@@ -4792,7 +4839,7 @@
             const resolvedThumbnails = await Promise.all(items.map(async (it) => {
                 if (it.thumbnail || !it.id) return it.thumbnail || null;
                 try {
-                    const cover = await getEmbeddedCoverForTrack({ id: it.id, title: it.title, path: it.path });
+                    const cover = await getEmbeddedCoverForTrack({ id: it.id, title: it.title, path: it.path }, { thumb: true });
                     return cover.url || null;
                 } catch (err) { return null; }
             }));
@@ -5387,6 +5434,7 @@
             const put=(id,v)=>{const el=document.getElementById(id); if(el)el.textContent=v;};
             put('playerTrackTitle',cur.title); put('playerTrackChannel',cur.channel); put('miniPlayerChannel',cur.channel);
             checkAndApplyMiniMarquee(cur.title); checkAndApplyMarquee();
+            sheetArtworkReadyPromise = displayLocalArtwork(document.getElementById('sheetArtworkImg'), document.getElementById('miniPlayerImg'), cur);
             updateMediaSessionMetadata(cur);
         }
         async function fillMissingDurations(){
@@ -5402,7 +5450,7 @@
                     const res=await SbixiFolderAccess.getDurations(chunk.map(t=>t.id));
                     chunk.forEach((t,j)=>{
                         const m={durationSec:(res.durations||[])[j]||0,title:(res.titles||[])[j]||'',artist:(res.artists||[])[j]||''};
-                        applyTrackMetadata(t,m); if(m.durationSec>0)durationCache[t.id]=m;
+                        m.v=fileVersions.get(t.id); applyTrackMetadata(t,m); if(m.durationSec>0)durationCache[t.id]=m;
                     });
                     if(i % 200 === 175 || i+25 >= missing.length) saveDurationCache();
                     if(tracks!==appState.tracks) { saveDurationCache(); return; }
@@ -6180,7 +6228,8 @@
         }
 
         async function updateMediaSessionMetadata(track) {
-            currentNativeMeta = { title: track.title, artist: track.channel, artworkBase64: null };
+            const meta = { title: track.title, artist: track.channel, artworkBase64: null };
+            currentNativeMeta = meta;
 
             if ('mediaSession' in navigator) {
                 try {
@@ -6196,8 +6245,8 @@
             try {
                 const cover = await getEmbeddedCoverForTrack(track);
                 const coverBase64 = await getCoverBase64(cover);
-                if (currentNativeMeta.title === track.title && currentNativeMeta.artist === track.channel) {
-                    currentNativeMeta.artworkBase64 = coverBase64;
+                if (currentNativeMeta === meta) {
+                    meta.artworkBase64 = coverBase64;
                     pushNativeNowPlaying(true);
                 }
             } catch (e) {}

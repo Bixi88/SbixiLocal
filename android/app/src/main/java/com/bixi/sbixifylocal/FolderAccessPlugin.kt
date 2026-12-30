@@ -334,7 +334,8 @@ class FolderAccessPlugin : Plugin() {
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_SIZE
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
         )
 
         try {
@@ -343,6 +344,7 @@ class FolderAccessPlugin : Plugin() {
                 val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
                 val sizeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
+                val modifiedCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
 
                 while (cursor.moveToNext()) {
                     val docId = cursor.getString(idCol) ?: continue
@@ -359,6 +361,7 @@ class FolderAccessPlugin : Plugin() {
                         entry.put("name", name)
                         entry.put("path", "$relativePath/$name")
                         entry.put("size", size)
+                        entry.put("modified", if (modifiedCol >= 0) cursor.getLong(modifiedCol) else 0L)
                         out.put(entry)
                     }
                 }
