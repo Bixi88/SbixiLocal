@@ -109,7 +109,7 @@ public class MainActivity extends BridgeActivity {
         getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (controller != null) controller.setAppearanceLightStatusBars(false);
+        // Non forzare icone bianche: contrasto deciso da JS secondo schermata/copertina.
     }
 
     // Senza questo, la barra di stato ricompariva e restava visibile ogni volta che

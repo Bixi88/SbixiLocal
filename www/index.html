@@ -2447,7 +2447,7 @@
         }
         function applyStatusBarContrast() {
             const sheet = document.getElementById('nowPlayingSheet');
-            const light = !!(sheet?.classList.contains('expanded') && (window.__sbxTopLum || 0) > 170);
+            const light = !!(sheet?.classList.contains('expanded') && (window.__sbxTopLum || 0) > 140);
             window.Capacitor?.Plugins?.MediaControls?.setStatusBarLightIcons({ light });
         }
         window.__sbxApplyBars = applyStatusBarContrast;
@@ -3515,7 +3515,7 @@
             nowPlayingSheet.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)';
             nowPlayingSheet.classList.add('expanded');
             nowPlayingSheet.style.transform = '';
-            applyStatusBarContrast();
+            applyStatusBarContrast(); setTimeout(applyStatusBarContrast, 420);
             // La History API è gestita in modo indipendente dall'animazione: se lo stato "sheet"
             // è già in cima allo stack non lo duplichiamo, per evitare che tap ravvicinati
             // desincronizzino pushState/back e blocchino il gesto successivo.
