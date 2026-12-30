@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <!-- SbixiLocal: riordino brani, build 2026-10-26b -->
+    <!-- SbixiLocal: riordino brani, build 2026-12-30 -->
     <meta charset="UTF-8">
     <script>
         // Immersive è l'unica skin dell'app (Moderna e Walkman sono state rimosse): la
@@ -1201,7 +1201,7 @@
         .track-row { position:relative; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
                      /* Il browser salta layout e paint delle righe fuori schermo (liste da migliaia di
                         brani): 64px = 44px copertina + py-2.5, la dimensione reale della riga. */
-                     content-visibility:auto; contain-intrinsic-size:auto 64px; }
+                     content-visibility:auto; contain-intrinsic-size:auto 62px; }
         .track-row * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; user-drag:none; }
         .track-row img { touch-action:manipulation; }
         .track-row .text-sm { font-size:13.5px; }
@@ -1800,7 +1800,8 @@
         #sleepTimerBtn, #repeatBtn { position:relative; }
         #sleepTimerBtn::after, #repeatBtn::after { content:''; position:absolute; inset:-14px; }
 
-        :root { --lx-l: 44px; --lx-r: 44px; --pane-r: var(--lx-r); }
+        :root { --lx-l: 44px; --lx-r: 44px; --pane-r: var(--lx-r); --mini-w: clamp(240px, 34vw, 320px); }
+        #miniPrevBtn, #miniNextBtn { display: none; }
         @media (orientation: landscape) {
             /* ---- Home ---- */
             .home-header { display: flex; align-items: center; gap: 14px; padding: calc(env(safe-area-inset-top, 0px) + 8px) var(--pane-r) 0 var(--lx-l); }
@@ -1821,6 +1822,28 @@
             .home-track-row:not(:last-child)::after { left: calc(clamp(44px, 16vh, 52px) + 16px); }
             .home-track-meta .t-title { font-size: clamp(14px, 5.2vh, 17px); }
             .home-track-meta .t-sub { font-size: clamp(12px, 4vh, 13.5px); }
+
+            .search-pill { display: none !important; }
+            .quick-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px 14px; }
+            .tracks-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); column-gap: 36px; padding: 2px var(--pane-r) 8px var(--lx-l); }
+            #homeView, #trackList { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+
+            /* ---- Mini player: card a destra, come Sbixify ---- */
+            html:has(#miniPlayer.visible) { --pane-r: 6px; }
+            html:has(#miniPlayer.visible) main { margin-right: calc(var(--lx-r) + var(--mini-w) + 14px); }
+            #miniPlayer { left: auto !important; right: var(--lx-r) !important; top: calc(env(safe-area-inset-top, 0px) + 12px) !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; width: var(--mini-w) !important; height: auto !important; display: grid !important; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto auto 1fr; row-gap: clamp(2px, 1.2vh, 8px); align-items: center; padding: clamp(8px, 3vh, 14px) 14px !important; }
+            #miniPlayerContent, #miniPlayerDetails, #miniPlayerControls { display: contents !important; }
+            #miniPlayerImgFrame { grid-area: 1 / 1 / 2 / 3; justify-self: start; width: clamp(48px, 26vh, 92px) !important; height: clamp(48px, 26vh, 92px) !important; }
+            #miniTextContainer { grid-area: 2 / 1 / 3 / 4; margin: 0 !important; height: auto !important; min-width: 0; }
+            #miniProgressBarArea { grid-area: 3 / 1 / 4 / 4; font-size: clamp(10px, 3.4vh, 12px) !important; }
+            #miniPlayerTitle { font-size: clamp(15px, 6vh, 19px) !important; }
+            #miniPlayerChannel { font-size: clamp(12px, 4.4vh, 14px) !important; margin-top: 2px !important; }
+            #miniProgressBarContainer > div, #miniProgressBar { height: clamp(4px, 1.6vh, 6px) !important; }
+            #miniPrevBtn, #miniNextBtn { display: flex; align-items: center; justify-content: center; color: var(--immersive-accent-text, #111); background: none; border: 0; padding: 0; }
+            #miniPrevBtn { grid-area: 4 / 1 / 5 / 2; justify-self: center; }
+            #miniNextBtn { grid-area: 4 / 3 / 5 / 4; justify-self: center; }
+            #miniPrevBtn, #miniNextBtn { width: clamp(44px, 18vh, 60px); height: clamp(44px, 18vh, 60px); font-size: clamp(20px, 8vh, 28px); }
+            #miniPlayPauseBtn { grid-area: 4 / 2 / 5 / 3; justify-self: center; width: clamp(46px, 20vh, 64px) !important; height: clamp(46px, 20vh, 64px) !important; font-size: clamp(18px, 8vh, 26px) !important; }
 
             /* ---- Lista canzoni / risultati ---- */
             #trackList { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); column-gap: 36px; padding-left: var(--lx-l) !important; padding-right: var(--pane-r) !important; }
@@ -1857,6 +1880,10 @@
             .results-header .results-actions { display: none !important; }
         }
         #settingsPlaylists > * + * { margin-top:12px; }
+        html.immersive .track-row.playing p, html.immersive .track-row.playing .track-duration { color:var(--immersive-accent-text) !important; }
+        /* content-visibility ritaglia il divisore sugli angoli arrotondati: raggio solo dove si vede */
+        html.immersive #trackList .track-row:not(.playing):not(.dragging):not(.dropping) { border-radius:0; }
+        #resultsPlayBtn i { width:auto; }  /* Font Awesome 7 usa icone a larghezza fissa */
     </style>
 </head>
 <body class="flex flex-col justify-between hidden py-4 box-border h-full app-body-bg relative">
@@ -1978,9 +2005,11 @@
             </div>
 
             <div class="flex items-center gap-4 shrink-0" id="miniPlayerControls">
+                <button id="miniPrevBtn" type="button" title="Precedente" aria-label="Precedente"><i class="fa-solid fa-backward-step"></i></button>
                 <button id="miniPlayPauseBtn" class="w-[38px] h-[38px] rounded-full flex items-center justify-center text-[15px] shadow-md custom-bg-accent transition-transform" style="color:#1a1305;">
                     <i class="fa-solid fa-play ml-0.5" id="miniPlayIcon"></i>
                 </button>
+                <button id="miniNextBtn" type="button" title="Successivo" aria-label="Successivo"><i class="fa-solid fa-forward-step"></i></button>
             </div>
         </div>
 
@@ -3311,6 +3340,11 @@
                 openLocalPlaylist(uri, currentLoadedTitle, true);
             });
             setupTrackReorder();
+            window.matchMedia('(orientation: landscape)').addEventListener('change', (e) => {
+                if (e.matches && nowPlayingSheet && nowPlayingSheet.classList.contains('expanded')) closeNowPlayingSheet();
+            });
+            document.getElementById('miniPrevBtn').addEventListener('click', (e) => { e.stopPropagation(); prevTrack(); });
+            document.getElementById('miniNextBtn').addEventListener('click', (e) => { e.stopPropagation(); nextTrack(); });
 
             // Pulsante aggiornamento app e barra di ricerca rimossi: niente service
             // worker, niente ricerca/import online in SbixiLocal.
@@ -3439,6 +3473,8 @@
         }, true);
 
         function openNowPlayingSheet() {
+            // In orizzontale, come in Sbixify, i comandi stanno nella card del mini player.
+            if (window.matchMedia('(orientation: landscape)').matches) return;
             // Riparte sempre dalla posizione reale attuale (utile se arriva subito dopo un
             // trascinamento interrotto a metà), animando da lì fino a completamente aperta.
             const startPercent = getSheetCurrentPercentY();
@@ -3720,7 +3756,7 @@
                     const fadeProgress = Math.min(1, Math.abs(miniCurrentX) / MINI_TEXT_FADE_DISTANCE);
                     miniTextContainer.style.transform = `translate3d(${clampedX}px, 0, 0)`;
                     miniTextContainer.style.opacity = Math.max(0, 1 - fadeProgress);
-                } else if (miniCurrentY < 0) {
+                } else if (miniCurrentY < 0 && !window.matchMedia('(orientation: landscape)').matches) {
                     // Trascinamento verso l'alto: lo sheet segue il dito in tempo reale,
                     // esattamente come già succede in chiusura, invece di apparire di scatto.
                     sheetWasMoved = true;
@@ -3994,10 +4030,17 @@
             return folder.files.map(f => ({
                 id: f.uri,
                 title: titleFromFilename(f.name),
-                channel: folder.name || 'Locale',
+                channel: artistFromFilename(f.name),
                 thumbnail: null,
                 path: f.path
-            }));
+            })).map(t => { applyTrackMetadata(t, durationCache[t.id]); return t; });
+        }
+
+        const UNKNOWN_ARTIST = 'Artista sconosciuto';
+        // Ripiego per file senza tag: "Artista - Titolo.mp3" (mai un numero di traccia).
+        function artistFromFilename(filename) {
+            const parts = titleFromFilename(filename).split(' - ');
+            return parts.length > 1 && !/^\d+\.?$/.test(parts[0].trim()) ? parts[0].trim() : UNKNOWN_ARTIST;
         }
 
         // Usata come icona della playlist in home: prova i brani della cartella (max 50,
@@ -4104,6 +4147,7 @@
                 // PRIMA di rileggere, così l'ordine personalizzato appena modificato viene riapplicato.
                 if (reorderMode) setReorderMode(false);
                 flushCustomOrderSave();
+                if (isRefresh) (folder.files || []).forEach(f => { delete durationCache[f.uri]; });
                 const tracks = applyCustomOrder(tracksFromFolderResult(folder), 'folder:' + uri);
                 appState.tracks = tracks;
                 appState.currentIndex = -1;
@@ -4683,6 +4727,7 @@
             if (!section || !col) return;
 
             const items = loadRecentTracks();
+            items.forEach(it => applyTrackMetadata(it, durationCache[it.id]));
             if (items.length === 0) {
                 section.classList.add('hidden');
                 col.innerHTML = '';
@@ -5249,29 +5294,62 @@
             const n = appState.tracks.length;
             const total = appState.tracks.reduce((a,t)=>a+(t.durationSec||0),0);
             const known = appState.tracks.filter(t=>t.durationSec>0).length;
-            el.textContent = n ? (n + ' tracks' + (known >= Math.max(1,n-1) && total ? ' \u2022 ' + Math.round(total/60) + ' min' : '')) : '';
+            el.textContent = n ? (n + ' tracks' + (known >= Math.ceil(n*0.95) && total ? ' \u2022 ' + Math.round(total/60) + ' min' : '')) : '';
         }
-        const DURATION_CACHE_KEY='sbixilocal_durations_v1';
+        const DURATION_CACHE_KEY='sbixilocal_metadata_v3';
         let durationCache={}; try{durationCache=JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)||'{}')}catch(e){}
         let durationFillToken=0;
+        function applyTrackMetadata(t,m){
+            if(!t||!m)return;
+            if(m.durationSec>0)t.durationSec=m.durationSec;
+            if(m.title)t.title=m.title;
+            if(m.artist)t.channel=m.artist;
+        }
+        function refreshTrackRow(t,idx){
+            const row=document.getElementById(`track-row-${idx}`); if(!row)return;
+            const set=(sel,val)=>{
+                const el=row.querySelector(sel); if(!el)return;
+                const old=el.dataset.marqueeSrc && el.querySelector('.marquee-content') ? el.dataset.marqueeSrc : el.textContent.trim();
+                if(old===val)return;
+                el.classList.remove('marquee-fade'); delete el.dataset.marqueeSrc; el.textContent=val; activateMarquee(el);
+            };
+            set('.track-title',t.title); set('.track-sub',t.channel);
+            const d=row.querySelector('.track-duration'); if(d&&t.durationSec)d.textContent=fmtDur(t.durationSec);
+        }
+        // Il brano in ascolto puo' ricevere i tag dopo l'avvio: aggiorna player, mini player e notifica.
+        function refreshNowPlayingMetadata(chunk){
+            const cur=nowPlayingTracks[nowPlayingIndex]; if(!cur)return;
+            const fresh=chunk.find(t=>t.id===cur.id); if(!fresh)return;
+            cur.title=fresh.title; cur.channel=fresh.channel; cur.durationSec=fresh.durationSec;
+            const put=(id,v)=>{const el=document.getElementById(id); if(el)el.textContent=v;};
+            put('playerTrackTitle',cur.title); put('playerTrackChannel',cur.channel); put('miniPlayerChannel',cur.channel);
+            checkAndApplyMiniMarquee(cur.title); checkAndApplyMarquee();
+            updateMediaSessionMetadata(cur);
+        }
         async function fillMissingDurations(){
             const token=++durationFillToken; const tracks=appState.tracks;
-            tracks.forEach(t=>{ if(!t.durationSec && durationCache[t.id]) t.durationSec=durationCache[t.id]; });
+            tracks.forEach(t=>applyTrackMetadata(t,durationCache[t.id]));
             updateResultsMeta();
-            const missing=tracks.filter(t=>!t.durationSec && t.id);
-            if(!missing.length || !window.SbixiFolderAccess?.getDurations) return;
+            const missing=tracks.filter(t=>t.id && !durationCache[t.id]);
+            if(!missing.length || typeof SbixiFolderAccess==='undefined') return;
             for(let i=0;i<missing.length;i+=25){
                 if(token!==durationFillToken || tracks!==appState.tracks) return;
                 const chunk=missing.slice(i,i+25);
                 try{
                     const res=await SbixiFolderAccess.getDurations(chunk.map(t=>t.id));
-                    (res.durations||[]).forEach((sec,j)=>{ if(sec>0){chunk[j].durationSec=sec;durationCache[chunk[j].id]=sec;} });
+                    chunk.forEach((t,j)=>{
+                        const m={durationSec:(res.durations||[])[j]||0,title:(res.titles||[])[j]||'',artist:(res.artists||[])[j]||''};
+                        applyTrackMetadata(t,m); if(m.durationSec>0)durationCache[t.id]=m;
+                    });
                     try{localStorage.setItem(DURATION_CACHE_KEY,JSON.stringify(durationCache))}catch(e){}
-                    tracks.forEach((t,idx)=>{ const el=document.querySelector(`[data-duration-for="${idx}"]`); if(el&&t.durationSec)el.textContent=fmtDur(t.durationSec); });
+                    if(tracks!==appState.tracks) return;
+                    tracks.forEach(refreshTrackRow);
+                    refreshNowPlayingMetadata(chunk);
                     updateResultsMeta();
-                }catch(e){ return; }
+                }catch(e){ console.warn('Lettura metadati non riuscita:',e); return; }
                 await new Promise(r=>setTimeout(r,30));
             }
+            renderRecentTracksHome();
         }
         function renderTracklist(fromIndex = 0) {
             const trackListDiv = document.getElementById('trackList');
@@ -5335,12 +5413,12 @@
                 trackRow.style.animationDelay = `${Math.min(index - fromIndex, 20) * 45}ms`;
 
                 trackRow.innerHTML = `
-                    <div class="rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-neutral-800 relative track-thumb-wrap" style="width:44px;height:44px;">
+                    <div class="rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-neutral-800 relative track-thumb-wrap" style="width:48px;height:48px;">
                         <img id="track-img-${index}" src="${track.thumbnail || FALLBACK_ARTWORK}" class="w-full h-full object-cover track-thumb-img" alt="" onload="this.classList.add('loaded')">
                     </div>
                     <div class="flex-1 overflow-hidden">
-                        <p class="text-[15px] font-bold truncate ${isPlaying ? 'custom-text-accent font-black' : 'text-white'}">${escapeHtml(track.title)}</p>
-                        <p class="text-[12.5px] truncate mt-0.5 custom-text-muted font-medium">${escapeHtml(track.channel)}</p>
+                        <p class="track-title text-[15px] font-bold truncate ${isPlaying ? 'custom-text-accent font-black' : 'text-white'}">${escapeHtml(track.title)}</p>
+                        <p class="track-sub text-[12.5px] truncate mt-0.5 custom-text-muted font-medium">${escapeHtml(track.channel)}</p>
                     </div>
                     <span class="track-duration" data-duration-for="${index}">${track.durationSec ? fmtDur(track.durationSec) : ''}</span>
                     <div class="track-move">

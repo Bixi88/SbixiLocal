@@ -92,8 +92,12 @@ class FolderAccessPlugin : Plugin() {
         if (uris == null) { call.reject("Parametro 'uris' mancante"); return }
         Thread {
             val out = JSArray()
+            val titles = JSArray()
+            val artists = JSArray()
             for (i in 0 until uris.length()) {
                 var seconds = 0.0
+                var title = ""
+                var artist = ""
                 val retriever = MediaMetadataRetriever()
                 try {
                     val uri = Uri.parse(uris.getString(i))
@@ -101,15 +105,18 @@ class FolderAccessPlugin : Plugin() {
                         retriever.setDataSource(pfd.fileDescriptor)
                         val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
                         seconds = ms / 1000.0
+                        title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE) ?: ""
+                        artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                            ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST) ?: ""
                     }
                 } catch (e: Exception) {
                     seconds = 0.0
                 } finally {
                     try { retriever.release() } catch (e: Exception) {}
                 }
-                out.put(seconds)
+                out.put(seconds); titles.put(title); artists.put(artist)
             }
-            val ret = JSObject(); ret.put("durations", out); call.resolve(ret)
+            val ret = JSObject(); ret.put("durations", out); ret.put("titles", titles); ret.put("artists", artists); call.resolve(ret)
         }.start()
     }
 
