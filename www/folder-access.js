@@ -39,6 +39,10 @@ const SbixiFolderAccess = (() => {
     return await plugin().getDurations({ uris });
   }
 
+  async function getArtwork(uri, size) {
+    return await plugin().getArtwork({ uri, size });
+  }
+
   async function copyToCache(uri) {
     return await plugin().copyToCache({ uri });
   }
@@ -74,5 +78,5 @@ const SbixiFolderAccess = (() => {
     return { blobUrl: URL.createObjectURL(blob), mimeType: res.mimeType };
   }
 
-  return { pickFolder, listFolder, listPersistedFolders, releaseFolder, getDurations, copyToCache, readAudioAsBlobUrl, readFileRaw };
+  return { pickFolder, listFolder, listPersistedFolders, releaseFolder, getDurations, getArtwork, copyToCache, readAudioAsBlobUrl, readFileRaw };
 })();

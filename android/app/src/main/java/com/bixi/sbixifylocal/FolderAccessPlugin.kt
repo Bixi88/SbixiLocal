@@ -120,6 +120,57 @@ class FolderAccessPlugin : Plugin() {
         }.start()
     }
 
+    private val artworkExecutor = java.util.concurrent.Executors.newFixedThreadPool(2)
+
+    // Copertina incorporata gia' ritagliata e ridotta, preparata in un thread separato.
+    @PluginMethod
+    fun getArtwork(call: PluginCall) {
+        val uriString = call.getString("uri")
+        if (uriString == null) {
+            call.reject("Parametro 'uri' mancante")
+            return
+        }
+        val size: Int = call.getInt("size") ?: 144
+        artworkExecutor.execute {
+            val retriever = MediaMetadataRetriever()
+            try {
+                var data = ""
+                context.contentResolver.openFileDescriptor(Uri.parse(uriString), "r")?.use { pfd ->
+                    retriever.setDataSource(pfd.fileDescriptor)
+                    val picture = retriever.embeddedPicture
+                    if (picture != null) data = scaledJpeg(picture, size)
+                }
+                val ret = JSObject()
+                ret.put("data", data)
+                call.resolve(ret)
+            } catch (e: Throwable) {
+                call.reject("Copertina non leggibile")
+            } finally {
+                try { retriever.release() } catch (e: Exception) {}
+            }
+        }
+    }
+
+    private fun scaledJpeg(bytes: ByteArray, size: Int): String {
+        val opts = android.graphics.BitmapFactory.Options()
+        opts.inJustDecodeBounds = true
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        var sample = 1
+        while (minOf(opts.outWidth, opts.outHeight) / (sample * 2) >= size) sample *= 2
+        opts.inJustDecodeBounds = false
+        opts.inSampleSize = sample
+        val source = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return ""
+        val side = minOf(source.width, source.height)
+        val square = android.graphics.Bitmap.createBitmap(
+            source, (source.width - side) / 2, (source.height - side) / 2, side, side
+        )
+        val target = minOf(size, side)
+        val scaled = android.graphics.Bitmap.createScaledBitmap(square, target, target, true)
+        val out = java.io.ByteArrayOutputStream()
+        scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
     // Copia il file (via ContentResolver, streaming) nella cache dell'app e ritorna il
     // percorso reale sul filesystem. Usato per la riproduzione: evita di far transitare
     // l'intero file audio come stringa base64 dentro JavaScript (costoso in CPU sul

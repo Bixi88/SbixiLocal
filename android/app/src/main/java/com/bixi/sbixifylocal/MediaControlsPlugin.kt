@@ -178,13 +178,16 @@ class MediaControlsPlugin : Plugin() {
         currentIsPlaying = call.getBoolean("isPlaying") ?: false
         hasActiveTrack = true
 
-        val artworkBase64 = call.getString("artworkBase64")
-        currentArtwork = if (artworkBase64 != null) {
-            try {
-                val bytes = Base64.decode(artworkBase64, Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            } catch (e: Exception) { null }
-        } else null
+        // La pagina manda la copertina solo quando cambia: se il campo manca resta quella attuale.
+        if (call.data.has("artworkBase64")) {
+            val artworkBase64 = call.getString("artworkBase64")
+            currentArtwork = if (!artworkBase64.isNullOrEmpty()) {
+                try {
+                    val bytes = Base64.decode(artworkBase64, Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                } catch (e: Exception) { null }
+            } else null
+        }
 
         updateSessionMetadata()
         updateSessionPlaybackState()

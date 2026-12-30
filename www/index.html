@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <!-- SbixiLocal: riordino brani, build 2026-12-30 -->
+    <!-- SbixiLocal: riordino brani, build 2026-12-30b -->
     <meta charset="UTF-8">
     <script>
         // Immersive è l'unica skin dell'app (Moderna e Walkman sono state rimosse): la
@@ -174,7 +174,7 @@
         #viewsSlider {
             width: 200%;
             transform: translateX(0%);
-            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
         #viewsSlider.showing-results {
@@ -1082,7 +1082,7 @@
         .quick-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 9px; padding:14px 9px 20px; justify-items:center; transform: translateZ(0); position:relative; }
         .qcard { display:flex; flex-direction:column; align-items:center; gap:9px; cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; width:100%; min-width:0; touch-action:pan-y; transition:transform .22s ease, opacity .2s ease, filter .2s ease; }
         .qcard.drag-ready { touch-action:none; }
-        .quick-grid.reordering .qcard:not(.dragging) { opacity:.38; filter:blur(1.6px) brightness(.65); }
+        .quick-grid.reordering .qcard:not(.dragging) { opacity:.28; }
         .qcard.dragging { z-index:20; transition:none; opacity:1; filter:none; }
         .qcard.dragging .circle { box-shadow:0 18px 34px -10px rgba(0,0,0,.75); }
         .qcard.pinned .circle, .qcard.pinned.latest .circle, html.immersive .qcard.pinned .circle, html.immersive .qcard.pinned.latest .circle { box-shadow:0 0 0 3px #111, 0 0 0 6px #fff, 0 10px 22px -8px rgba(0,0,0,.5); }
@@ -1201,7 +1201,7 @@
         .track-row { position:relative; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
                      /* Il browser salta layout e paint delle righe fuori schermo (liste da migliaia di
                         brani): 64px = 44px copertina + py-2.5, la dimensione reale della riga. */
-                     content-visibility:auto; contain-intrinsic-size:auto 62px; }
+                     }
         .track-row * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; user-drag:none; }
         .track-row img { touch-action:manipulation; }
         .track-row .text-sm { font-size:13.5px; }
@@ -1881,8 +1881,14 @@
         }
         #settingsPlaylists > * + * { margin-top:12px; }
         html.immersive .track-row.playing p, html.immersive .track-row.playing .track-duration { color:var(--immersive-accent-text) !important; }
-        /* content-visibility ritaglia il divisore sugli angoli arrotondati: raggio solo dove si vede */
-        html.immersive #trackList .track-row:not(.playing):not(.dragging):not(.dropping) { border-radius:0; }
+        /* Scorrono solo i testi a schermo; quelli della Now Playing solo quando e' aperta */
+        .marquee-fade > .animate-marquee { animation-play-state:paused; }
+        .marquee-fade.on-screen > .animate-marquee { animation-play-state:running; }
+        #nowPlayingSheet:not(.expanded) .animate-marquee { animation-play-state:paused; }
+        #apiModal, .glass-panel { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+        .fixed.glass-panel:not(#miniPlayer) { background:var(--bg-main); }
+        #progressBarContainer, #miniProgressBarContainer { touch-action:none; }
+        .track-row-enter { animation-duration:.24s; }
         #resultsPlayBtn i { width:auto; }  /* Font Awesome 7 usa icone a larghezza fissa */
     </style>
 </head>
@@ -2902,7 +2908,13 @@
         // Legge dal file solo quello che serve. Ritorna { blob, mimeType } oppure null.
         // Usa track.path (nome file originale, con estensione) per capire il formato:
         // track.title ne è già privo (vedi titleFromFilename).
-        async function readCoverBlobFromFile(track) {
+        async function readCoverBlobFromFile(track, size) {
+            try {
+                const art = await SbixiFolderAccess.getArtwork(track.id, size);
+                if (art && typeof art.data === 'string') {
+                    return art.data ? { blob: new Blob([base64ToBytes(art.data)], { type: 'image/jpeg' }), mimeType: 'image/jpeg' } : null;
+                }
+            } catch (err) { /* metodo nativo non disponibile: lettura dal file */ }
             const filename = track.path || track.title || '';
             const isMp3 = /\.mp3$/i.test(filename);
             const isFlac = /\.flac$/i.test(filename);
@@ -2966,7 +2978,7 @@
 
             const work = async () => {
                 let found = null;
-                try { found = await readCoverBlobFromFile(track); } catch (err) { /* niente copertina leggibile: resta il placeholder */ }
+                try { found = await readCoverBlobFromFile(track, thumb ? 144 : 1024); } catch (err) { /* niente copertina leggibile: resta il placeholder */ }
                 if (thumb) {
                     let url = null;
                     if (found) url = (await makeListThumbUrl(found.blob)) || URL.createObjectURL(found.blob);
@@ -3308,7 +3320,7 @@
             miniProgressBarContainer.addEventListener('touchstart', startMiniScrub, { passive: false });
 
             window.addEventListener('mousemove', moveScrubGeneral);
-            window.addEventListener('touchmove', moveScrubGeneral, { passive: false });
+            window.addEventListener('touchmove', moveScrubGeneral, { passive: true });
             window.addEventListener('mouseup', endScrubGeneral);
             window.addEventListener('touchend', endScrubGeneral);
 
@@ -3331,6 +3343,7 @@
                 openLocalPlaylist(uri, currentLoadedTitle, true);
             });
             setupTrackReorder();
+            setupListTouchTracking();
             window.matchMedia('(orientation: landscape)').addEventListener('change', (e) => {
                 if (e.matches && nowPlayingSheet && nowPlayingSheet.classList.contains('expanded')) closeNowPlayingSheet();
             });
@@ -3878,7 +3891,7 @@
 
         function moveScrubGeneral(e) {
             if (!isScrubbing) return;
-            if (e.cancelable) e.preventDefault();
+            if (!e.touches && e.cancelable) e.preventDefault(); // al tocco ci pensa touch-action:none
             updateScrubPositionGeneral(e);
         }
 
@@ -4399,6 +4412,14 @@
         // copertina: al primo disegno della home proviamo a recuperarla, un solo
         // tentativo per cartella a sessione (se non trova nulla non riprova ogni volta).
         const foldersCoverAttempted = new Set();
+        let homeRenderTimer = null;
+        function scheduleRenderRecentHome() {
+            clearTimeout(homeRenderTimer);
+            homeRenderTimer = setTimeout(() => {
+                if (document.querySelector('#recentGrid .drag-ready, #recentGrid.reordering')) return scheduleRenderRecentHome();
+                renderRecentHome();
+            }, 250);
+        }
         function backfillMissingFolderCovers(items) {
             items.forEach((it) => {
                 if (it.type !== 'playlist' || !it.url || !it.url.startsWith('folder:') || it.artwork) return;
@@ -4416,7 +4437,7 @@
                         current[idx].artwork = result.url;
                         current[idx].artworkRotation = result.rotation;
                         saveRecentItems(current);
-                        renderRecentHome();
+                        scheduleRenderRecentHome();
                     }
                 }).catch(() => { /* cartella non raggiungibile: niente copertina, si vedrà con il tap */ });
             });
@@ -5075,6 +5096,12 @@
         // stesso meccanismo generico invece di avere un comportamento a parte.
         const MARQUEE_TARGET_SELECTOR = '.truncate, .rt, .t-title, .t-sub, .a-name, .a-sub, .settings-playlist-name, .qcard .name, .chart-card-label';
         let marqueeMutationGuard = false;
+        const marqueeVisibility = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                e.target.classList.toggle('on-screen', e.isIntersecting);
+                if (!e.target.isConnected) marqueeVisibility.unobserve(e.target);
+            });
+        });
 
         // Elabora un GRUPPO di elementi in quattro fasi (leggi, scrivi, leggi, scrivi): prima
         // si faceva un elemento alla volta alternando lettura e scrittura, e il browser doveva
@@ -5113,6 +5140,7 @@
                     t.content.innerHTML = escapeHtml(t.text) + gap + escapeHtml(t.text) + gap;
                     t.content.classList.add('animate-marquee');
                     t.el.classList.add('marquee-fade');
+                    marqueeVisibility.observe(t.el);
                 }
             } finally {
                 marqueeMutationGuard = false;
@@ -5218,7 +5246,9 @@
             // istantaneo: la vista è ancora fuori schermo, quindi l'utente vede la lista già
             // posizionata invece di uno scorrimento a tutta velocità durante l'animazione.
             // (La traslazione orizzontale non sposta le righe in verticale: il calcolo vale.)
-            if (nowPlayingListKey && nowPlayingListKey === currentLoadedKey && appState.currentIndex !== -1) {
+            if (pendingReveal && nowPlayingListKey && nowPlayingListKey === currentLoadedKey && appState.currentIndex !== -1) {
+                pendingReveal = false;
+                ensureTracklistRendered();
                 const activeRow = document.getElementById(`track-row-${appState.currentIndex}`);
                 if (activeRow) scrollActiveTrackRowIntoView(activeRow);
             }
@@ -5276,8 +5306,11 @@
                 div.querySelectorAll('.track-row').length === appState.tracks.length) {
                 return;
             }
+            if (trackListChunkPending && trackListBuilding === appState.tracks) { finishTrackList(); return; }
             renderTracklist(0);
         }
+        let trackListBuilding = null;
+        let finishTrackList = null;
 
         function fmtDur(sec) { sec = Math.round(sec || 0); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
         function updateResultsMeta() {
@@ -5290,19 +5323,20 @@
         const DURATION_CACHE_KEY='sbixilocal_metadata_v3';
         let durationCache={}; try{durationCache=JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)||'{}')}catch(e){}
         let durationFillToken=0;
+        function saveDurationCache(){ try{localStorage.setItem(DURATION_CACHE_KEY,JSON.stringify(durationCache))}catch(e){} }
         function applyTrackMetadata(t,m){
             if(!t||!m)return;
             if(m.durationSec>0)t.durationSec=m.durationSec;
             if(m.title)t.title=m.title;
             if(m.artist)t.channel=m.artist;
         }
-        function refreshTrackRow(t,idx){
+        function refreshTrackRow(t,idx,changed){
             const row=document.getElementById(`track-row-${idx}`); if(!row)return;
             const set=(sel,val)=>{
                 const el=row.querySelector(sel); if(!el)return;
                 const old=el.dataset.marqueeSrc && el.querySelector('.marquee-content') ? el.dataset.marqueeSrc : el.textContent.trim();
                 if(old===val)return;
-                el.classList.remove('marquee-fade'); delete el.dataset.marqueeSrc; el.textContent=val; activateMarquee(el);
+                el.classList.remove('marquee-fade'); delete el.dataset.marqueeSrc; el.textContent=val; changed.push(el);
             };
             set('.track-title',t.title); set('.track-sub',t.channel);
             const d=row.querySelector('.track-duration'); if(d&&t.durationSec)d.textContent=fmtDur(t.durationSec);
@@ -5324,7 +5358,7 @@
             const missing=tracks.filter(t=>t.id && !durationCache[t.id]);
             if(!missing.length || typeof SbixiFolderAccess==='undefined') return;
             for(let i=0;i<missing.length;i+=25){
-                if(token!==durationFillToken || tracks!==appState.tracks) return;
+                if(token!==durationFillToken || tracks!==appState.tracks) { saveDurationCache(); return; }
                 const chunk=missing.slice(i,i+25);
                 try{
                     const res=await SbixiFolderAccess.getDurations(chunk.map(t=>t.id));
@@ -5332,9 +5366,11 @@
                         const m={durationSec:(res.durations||[])[j]||0,title:(res.titles||[])[j]||'',artist:(res.artists||[])[j]||''};
                         applyTrackMetadata(t,m); if(m.durationSec>0)durationCache[t.id]=m;
                     });
-                    try{localStorage.setItem(DURATION_CACHE_KEY,JSON.stringify(durationCache))}catch(e){}
-                    if(tracks!==appState.tracks) return;
-                    tracks.forEach(refreshTrackRow);
+                    if(i % 200 === 175 || i+25 >= missing.length) saveDurationCache();
+                    if(tracks!==appState.tracks) { saveDurationCache(); return; }
+                    const changed=[];
+                    chunk.forEach(t=>refreshTrackRow(t,tracks.indexOf(t),changed));
+                    activateMarqueeBatch(changed);
                     refreshNowPlayingMetadata(chunk);
                     updateResultsMeta();
                 }catch(e){ console.warn('Lettura metadati non riuscita:',e); return; }
@@ -5401,11 +5437,11 @@
                 trackRow.className = `track-row${animateIn ? ' track-row-enter' : ''} flex items-center gap-3 py-1.5 cursor-pointer transition-colors${isPlaying ? ' playing' : ''}`;
                 // Scaglionato dall'alto verso il basso: ogni riga appare poco dopo la precedente,
                 // così il caricamento (immagini, dati) resta mascherato dall'animazione stessa.
-                trackRow.style.animationDelay = `${Math.min(index - fromIndex, 20) * 45}ms`;
+                trackRow.style.animationDelay = `${Math.min(index - fromIndex, 12) * 18}ms`;
 
                 trackRow.innerHTML = `
                     <div class="rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-neutral-800 relative track-thumb-wrap" style="width:48px;height:48px;">
-                        <img id="track-img-${index}" src="${track.thumbnail || FALLBACK_ARTWORK}" class="w-full h-full object-cover track-thumb-img" alt="" onload="this.classList.add('loaded')">
+                        <img id="track-img-${index}" src="${track.thumbnail || FALLBACK_ARTWORK}" class="w-full h-full object-cover track-thumb-img" alt="" decoding="async" onload="this.classList.add('loaded')">
                     </div>
                     <div class="flex-1 overflow-hidden">
                         <p class="track-title text-[15px] font-bold truncate ${isPlaying ? 'custom-text-accent font-black' : 'text-white'}">${escapeHtml(track.title)}</p>
@@ -5442,7 +5478,7 @@
             // Prima tranche subito (righe visibili + fino al brano in ascolto, così lo si può
             // portare in vista), il resto a blocchi nei tempi morti: una cartella da migliaia
             // di brani non blocca più il thread mentre parte l'animazione di apertura.
-            const FIRST_BATCH = 30, CHUNK = 40;
+            const FIRST_BATCH = 18, CHUNK = 30;
             const total0 = appState.tracks.length;
             const firstEnd = fromIndex === 0
                 ? Math.min(total0, Math.max(FIRST_BATCH, appState.currentIndex + 12))
@@ -5455,11 +5491,17 @@
                 const token = trackListRenderToken;
                 let next = firstEnd;
                 trackListChunkPending = true;
+                trackListBuilding = appState.tracks;
+                finishTrackList = () => {
+                    for (; next < appState.tracks.length; next++) buildRow(next);
+                    trackListChunkPending = false;
+                    trackListRenderedFor = appState.tracks;
+                };
                 const schedule = window.requestIdleCallback
                     ? (fn) => window.requestIdleCallback(fn, { timeout: 250 })
                     : (fn) => setTimeout(fn, 16);
                 const step = () => {
-                    if (token !== trackListRenderToken) return; // sostituita da un rebuild più recente
+                    if (token !== trackListRenderToken || !trackListChunkPending) return; // sostituita o già completata
                     const end = Math.min(appState.tracks.length, next + CHUNK);
                     for (; next < end; next++) buildRow(next);
                     if (next < appState.tracks.length) {
@@ -5469,7 +5511,7 @@
                         trackListRenderedFor = appState.tracks;
                     }
                 };
-                schedule(step);
+                setTimeout(() => schedule(step), 400); // dopo lo slide di apertura
             }
 
             // Se il brano in ascolto appartiene proprio a questa lista appena renderizzata
@@ -5868,30 +5910,54 @@
             window.addEventListener('pagehide', flushCustomOrderSave);
         }
 
+        // Un solo spostamento, senza ricontrolli ritardati: se il dito tocca la lista,
+        // lo scroll fluido nativo si interrompe e comanda l'utente.
         function scrollActiveTrackRowIntoView(row, smooth = false) {
             const container = document.getElementById('resultsView');
             if (!container || !row) return;
-            const doScroll = (behavior) => {
-                const containerRect = container.getBoundingClientRect();
-                const rowRect = row.getBoundingClientRect();
-                const header = container.querySelector('.results-header');
-                const headerBottom = header ? header.getBoundingClientRect().bottom : containerRect.top;
-                const miniPlayerEl = document.getElementById('miniPlayer');
-                const coveredBottom = (miniPlayerEl && miniPlayerEl.classList.contains('visible'))
-                    ? miniPlayerEl.getBoundingClientRect().height + 24 : 0;
-                const visibleTop = Math.max(containerRect.top, headerBottom);
-                const visibleBottom = containerRect.bottom - coveredBottom;
-                if (rowRect.top >= visibleTop && rowRect.bottom <= visibleBottom) return;
-                const prevRow = row.previousElementSibling;
-                const rowStep = prevRow ? (rowRect.top - prevRow.getBoundingClientRect().top) : rowRect.height;
-                const rowTopInScroll = rowRect.top - containerRect.top + container.scrollTop;
-                const target = Math.max(0, rowTopInScroll - (visibleTop - containerRect.top) - rowStep);
-                container.scrollTo({ top: target, behavior });
-            };
-            doScroll(smooth ? 'smooth' : 'auto');
-            // content-visibility puo' correggere le altezze dopo il primo salto: ricontrolla.
-            requestAnimationFrame(() => doScroll('auto'));
-            setTimeout(() => doScroll('auto'), smooth ? 420 : 80);
+            const c = container.getBoundingClientRect();
+            const r = row.getBoundingClientRect();
+            const header = container.querySelector('.results-header');
+            const top = header ? Math.max(c.top, header.getBoundingClientRect().bottom) : c.top;
+            const mp = document.getElementById('miniPlayer');
+            const sideCard = window.matchMedia('(orientation: landscape)').matches;
+            const covered = (!sideCard && mp && mp.classList.contains('visible'))
+                ? mp.getBoundingClientRect().height + 24 : 0;
+            if (r.top >= top && r.bottom <= c.bottom - covered) return;
+            const target = container.scrollTop + (r.top - top) - r.height; // una riga di respiro sopra
+            container.scrollTo({ top: Math.max(0, target), behavior: smooth ? 'smooth' : 'auto' });
+        }
+
+        // Il brano e' cambiato (swipe, avanti, indietro, fine brano) e la lista non era visibile:
+        // la riga va mostrata una volta sola, alla prossima apertura.
+        let pendingReveal = false;
+        let listFingerDown = false;
+        let listTouchedAt = 0;
+        function setupListTouchTracking() {
+            const view = document.getElementById('resultsView'); if (!view) return;
+            const touch = () => { listTouchedAt = Date.now(); };
+            const up = () => { listFingerDown = false; touch(); };
+            view.addEventListener('touchstart', () => { listFingerDown = true; touch(); }, { passive: true });
+            view.addEventListener('touchend', up, { passive: true });
+            view.addEventListener('touchcancel', up, { passive: true });
+            view.addEventListener('wheel', touch, { passive: true });
+            // l'inerzia dopo il rilascio conta ancora come scroll dell'utente
+            view.addEventListener('scroll', () => { if (Date.now() - listTouchedAt < 200) touch(); }, { passive: true });
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && pendingReveal) revealNowPlayingRow(false);
+            });
+        }
+        function revealNowPlayingRow(isAutoNext) {
+            if (!nowPlayingListKey || nowPlayingListKey !== currentLoadedKey) return;
+            const slider = document.getElementById('viewsSlider');
+            if (document.hidden || !slider?.classList.contains('showing-results')) { pendingReveal = true; return; }
+            pendingReveal = false;
+            if (reorderMode) return;
+            // La fine brano non deve strappare la lista di mano a chi la sta scorrendo.
+            if (isAutoNext && (listFingerDown || Date.now() - listTouchedAt < 1200)) return;
+            ensureTracklistRendered();
+            const row = document.getElementById(`track-row-${appState.currentIndex}`);
+            if (row) scrollActiveTrackRowIntoView(row, true);
         }
 
         async function loadTrack(index, sourceTracks = appState.tracks) {
@@ -6021,16 +6087,6 @@
                     const newText = newRow.querySelector('p.text-sm');
                     if (newText) { newText.classList.remove('text-white'); newText.classList.add('custom-text-accent', 'font-black'); }
                     newRow.classList.add('playing');
-                    // Lo scroll automatico alla riga va fatto SOLO se la vista playlist è
-                    // davvero visibile in quel momento: se il brano viene cambiato dalla
-                    // home (es. swipe sul mini player), la vista risultati è nascosta fuori
-                    // schermo (traslata) e forzare lo scroll su un suo elemento rompeva il
-                    // layout. Da home il brano cambia "silenziosamente"; se poi si riapre la
-                    // playlist, il brano attivo è comunque già evidenziato correttamente.
-                    const viewsSlider = document.getElementById('viewsSlider');
-                    if (viewsSlider && viewsSlider.classList.contains('showing-results')) {
-                        scrollActiveTrackRowIntoView(newRow, true);
-                    }
                 }
             }
             updateMediaSessionMetadata(track);
@@ -6052,6 +6108,7 @@
         // dai punti (stato/posizione) che non hanno il track a portata di mano.
         let currentNativeMeta = { title: 'SbixiLocal', artist: '' };
         let lastNativePushAt = 0;
+        let sentArtwork = null;
 
         // Invia lo stato corrente alla notifica media nativa (copertina, titolo,
         // tasti, minutaggio). "immediate" salta la limitazione di frequenza, usata
@@ -6071,10 +6128,13 @@
 
             const durationMs = (player?.getDuration ? player.getDuration() : 0) * 1000;
             const positionMs = (player?.getCurrentTime ? player.getCurrentTime() : 0) * 1000;
+            const artwork = currentNativeMeta.artworkBase64 || '';
+            const artworkUpdate = artwork === sentArtwork ? {} : { artworkBase64: artwork };
+            sentArtwork = artwork;
             SbixiMediaControls.update({
                 title: currentNativeMeta.title,
                 artist: currentNativeMeta.artist,
-                artworkBase64: currentNativeMeta.artworkBase64 || null,
+                ...artworkUpdate,
                 isPlaying: !!appState.isPlaying,
                 durationMs: isFinite(durationMs) ? Math.round(durationMs) : 0,
                 positionMs: isFinite(positionMs) ? Math.round(positionMs) : 0
@@ -6207,6 +6267,7 @@
             } else {
                 loadTrack(nextIdx, nowPlayingTracks);
             }
+            revealNowPlayingRow(false);
         }
 
         function prevTrack() {
@@ -6214,6 +6275,7 @@
             let prevIdx = nowPlayingIndex - 1;
             if (prevIdx < 0) prevIdx = nowPlayingTracks.length - 1;
             loadTrack(prevIdx, nowPlayingTracks);
+            revealNowPlayingRow(false);
         }
 
         // --- REPEAT ---
@@ -6323,6 +6385,7 @@
             if (nextIdx < nowPlayingTracks.length) {
                 // Non è l'ultimo brano della coda: si avanza normalmente, il repeat non c'entra.
                 loadTrack(nextIdx, nowPlayingTracks);
+                revealNowPlayingRow(true);
                 return;
             }
 
@@ -6331,6 +6394,7 @@
                 // Riparte dalla prima canzone della coda: se la coda ha un solo brano
                 // (ricerca singola), questo equivale a far ripartire lo stesso brano.
                 loadTrack(0, nowPlayingTracks);
+                revealNowPlayingRow(true);
             }
             // Repeat spento: non si fa nulla, la riproduzione resta ferma sull'ultimo brano
             // (icona già impostata su "play" da onPlayerStateChange).
@@ -6356,18 +6420,20 @@
 
                     const currentTime = player.getCurrentTime(), duration = player.getDuration();
                     
+                    if (document.hidden) { updateMediaSessionPosition(); return; }
+
                     if (duration > 0 && !isScrubbing) {
                         const progressPercent = (currentTime / duration) * 100;
                         progressBar.style.width = `${progressPercent}%`;
                         miniProgressBar.style.width = `${progressPercent}%`;
-                        document.getElementById('currentTime').innerText = formatTime(currentTime);
-                        document.getElementById('miniCurrentTime').innerText = formatTime(currentTime);
+                        document.getElementById('currentTime').textContent = formatTime(currentTime);
+                        document.getElementById('miniCurrentTime').textContent = formatTime(currentTime);
                         updateMediaSessionPosition();
                     }
 
                     if (duration > 0) {
                         const formattedDuration = formatTime(duration);
-                        if (document.getElementById('durationTime').innerText !== formattedDuration) {
+                        if (document.getElementById('durationTime').textContent !== formattedDuration) {
                             document.getElementById('durationTime').innerText = formattedDuration;
                             document.getElementById('miniDurationTime').innerText = formattedDuration;
                         }
